@@ -1,0 +1,13 @@
+{
+  "name": "goldmine",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A Figma plugin for sharing context across teammates working in the same file.",
+  "license": "MIT",
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "build": "pnpm --filter @goldmine/plugin build",
+    "watch": "pnpm --filter @goldmine/plugin watch",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

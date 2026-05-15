@@ -1,0 +1,37 @@
+{
+  "name": "@goldmine/plugin",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Goldmine — Figma plugin for shared element-level context.",
+  "license": "MIT",
+  "scripts": {
+    "build": "build-figma-plugin --typecheck --minify",
+    "watch": "build-figma-plugin --typecheck --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@create-figma-plugin/ui": "^4.0.1",
+    "@create-figma-plugin/utilities": "^4.0.1",
+    "preact": "^10.22.0"
+  },
+  "devDependencies": {
+    "@create-figma-plugin/build": "^4.0.1",
+    "@create-figma-plugin/tsconfig": "^4.0.1",
+    "@figma/plugin-typings": "^1.100.0",
+    "typescript": "^5.4.0"
+  },
+  "figma-plugin": {
+    "editorType": ["figma"],
+    "id": "goldmine-dev",
+    "name": "Goldmine",
+    "main": "src/main.ts",
+    "ui": "src/ui.tsx",
+    "permissions": ["currentuser"],
+    "networkAccess": {
+      "allowedDomains": ["none"]
+    },
+    "relaunchButtons": [
+      { "command": "open", "name": "View Goldmine notes" }
+    ]
+  }
+}

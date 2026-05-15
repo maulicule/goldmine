@@ -1,0 +1,109 @@
+// Data model for Goldmine notes.
+//
+// Everything in this file is JSON-serializable, because each note is stored as
+// a JSON string inside Figma's `setSharedPluginData` API. That API lives inside
+// the .fig file itself, so notes travel with backups and survive contributors
+// leaving the team.
+
+export type NoteId = string;
+export type FigmaNodeId = string;
+export type FigmaUserId = string;
+
+/** A note attached to one or more Figma nodes.
+ *
+ *  v1 of the schema used `attachedNodeId: string` and `pageId: string`. v2
+ *  uses arrays so a single note can describe context that applies to
+ *  multiple elements (and potentially multiple pages). The storage layer
+ *  migrates the old shape on read, so existing files don't lose data. */
+export interface GoldmineNote {
+  id: NoteId;
+  /** Elements this note is anchored to. Length >= 1. */
+  attachedNodeIds: FigmaNodeId[];
+  /** Cached set of unique pages those attached nodes live on. Re-stamped on
+   *  every attachment change. Lets us filter "notes on this page" without
+   *  resolving every attached node. May go stale only if someone moves an
+   *  attached element between pages — rare enough to leave a manual refresh
+   *  for v1.1. */
+  pageIds: FigmaNodeId[];
+  /** Ordered list of content blocks (text, link, image, etc.). */
+  content: NoteContent[];
+  /** Snapshot of the author taken at write time. Survives the author leaving
+   *  the team because we don't look this up — we read what we baked in. */
+  author: NoteAuthor;
+  createdAt: number;
+  updatedAt: number;
+  /** For threaded replies: a note that is a child of another note. */
+  parentNoteId: NoteId | null;
+  /** Sibling notes this note is visually connected to. Bidirectional —
+   *  both notes carry each other's IDs. */
+  connectedNoteIds: NoteId[];
+  /** Which corner of the attached element the pin sits next to. */
+  pinAnchor: PinAnchor;
+}
+
+export interface NoteAuthor {
+  figmaUserId: FigmaUserId;
+  name: string;
+  /** Figma's user photo URL at the time of writing. May 404 later if the user
+   *  leaves Figma entirely — UI should fall back to initials. */
+  photoUrl: string | null;
+  /** When this author snapshot was taken (unix ms). */
+  snapshotAt: number;
+}
+
+export type NoteContent =
+  | TextContent
+  | UrlContent
+  | ImageContent
+  | FigmaLinkContent
+  | NoteLinkContent;
+
+export interface TextContent {
+  type: "text";
+  text: string;
+}
+
+export interface UrlContent {
+  type: "url";
+  url: string;
+  label?: string;
+}
+
+/** Image stored as an actual image fill on a hidden page in the Figma file.
+ *  We just keep the node ID; the bytes live in Figma's native asset storage. */
+export interface ImageContent {
+  type: "image";
+  imageNodeId: FigmaNodeId;
+  alt?: string;
+}
+
+/** Link to another Figma node — same file or cross-file. */
+export interface FigmaLinkContent {
+  type: "figma-link";
+  nodeId: FigmaNodeId;
+  /** If set, the link points to a different Figma file. */
+  fileKey?: string;
+  label?: string;
+}
+
+/** Link to another Goldmine note. Used for "see also" references. */
+export interface NoteLinkContent {
+  type: "note-link";
+  noteId: NoteId;
+  label?: string;
+}
+
+export type PinAnchor = "top-right" | "top-left" | "bottom-right" | "bottom-left";
+
+/** The master index of all notes, stored on `figma.root`. */
+export interface NoteIndex {
+  version: 1;
+  noteIds: NoteId[];
+}
+
+/** Lightweight selection info sent from main to UI. */
+export interface SelectionSummary {
+  id: FigmaNodeId;
+  name: string;
+  type: string;
+}
