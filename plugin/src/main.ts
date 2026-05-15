@@ -33,6 +33,8 @@ import type {
   SelectionChangedHandler,
   SelectNodeHandler,
   SelectNodesHandler,
+  SetLiteModeHandler,
+  SetOnboardingDismissedHandler,
   TogglePinsVisibilityHandler,
   UiReadyHandler,
   UpdateNoteHandler,
@@ -68,6 +70,13 @@ import {
 import type { FigmaNodeId, GoldmineNote, NoteId, SelectionSummary } from "./types";
 
 const RENDER_DEBOUNCE_MS = 150;
+const LITE_MODE_STORAGE_KEY = "goldmine:liteMode";
+const ONBOARDING_STORAGE_KEY = "goldmine:onboardingDismissed";
+
+// Cached so pushPluginContext can stay synchronous after the one-time
+// async read on plugin start.
+let liteModeCache = false;
+let onboardingDismissedCache = false;
 // After a render finishes we stay in "in progress" for a beat so that
 // the documentchange events Figma fires *for our own writes* (which arrive
 // asynchronously, after safeRenderPins resolves) get swallowed instead of
@@ -83,6 +92,10 @@ export default function main(): void {
   showUI({ width: 380, height: 620 });
 
   on<UiReadyHandler>("UI_READY", async () => {
+    // Read the user's persistent preferences before the first context push
+    // so the UI starts in the right state on every reopen.
+    liteModeCache = await readLiteMode();
+    onboardingDismissedCache = await readOnboardingDismissed();
     pushPluginContext();
     pushCurrentUser();
     // Order matters: backfill nugget numbers first so the migration that
@@ -290,6 +303,26 @@ export default function main(): void {
     figma.ui.resize(Math.max(200, Math.min(2000, width)), Math.max(200, Math.min(1400, height)));
   });
 
+  on<SetLiteModeHandler>("SET_LITE_MODE", async ({ liteMode }) => {
+    liteModeCache = liteMode;
+    try {
+      await figma.clientStorage.setAsync(LITE_MODE_STORAGE_KEY, liteMode);
+    } catch {
+      // clientStorage write is best-effort; the UI is already updated
+      // optimistically, so a transient failure just means the preference
+      // doesn't survive the next reload.
+    }
+  });
+
+  on<SetOnboardingDismissedHandler>("SET_ONBOARDING_DISMISSED", async ({ dismissed }) => {
+    onboardingDismissedCache = dismissed;
+    try {
+      await figma.clientStorage.setAsync(ONBOARDING_STORAGE_KEY, dismissed);
+    } catch {
+      // Same best-effort approach as lite mode.
+    }
+  });
+
   // ---------- image upload / load ----------
 
   on<UploadImageHandler>("UPLOAD_IMAGE", async ({ tempId, bytes, mimeType }) => {
@@ -368,7 +401,27 @@ function pushCurrentUser(): void {
 function pushPluginContext(): void {
   emit<PluginContextHandler>("PLUGIN_CONTEXT", {
     fileKey: figma.fileKey ?? null,
+    liteMode: liteModeCache,
+    onboardingDismissed: onboardingDismissedCache,
   });
+}
+
+async function readLiteMode(): Promise<boolean> {
+  try {
+    const value = await figma.clientStorage.getAsync(LITE_MODE_STORAGE_KEY);
+    return value === true;
+  } catch {
+    return false;
+  }
+}
+
+async function readOnboardingDismissed(): Promise<boolean> {
+  try {
+    const value = await figma.clientStorage.getAsync(ONBOARDING_STORAGE_KEY);
+    return value === true;
+  } catch {
+    return false;
+  }
 }
 
 function pushPinsVisibility(): void {

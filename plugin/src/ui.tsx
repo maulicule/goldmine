@@ -50,6 +50,7 @@ import type {
   SelectionChangedHandler,
   SelectNodeHandler,
   SelectNodesHandler,
+  SetLiteModeHandler,
   TogglePinsVisibilityHandler,
   UiReadyHandler,
   UpdateNoteHandler,
@@ -111,6 +112,10 @@ function Plugin(): JSX.Element {
   const [pinsVisible, setPinsVisible] = useState<boolean>(true);
   const [fileKey, setFileKey] = useState<string | null>(null);
   const [copiedNoteId, setCopiedNoteId] = useState<NoteId | null>(null);
+  /** When true, motion + decorative effects (grain, glow, confetti,
+   *  draw-on animations) are suppressed. Persisted to clientStorage; loaded
+   *  once on UI_READY and toggled by the lite-mode button in the header. */
+  const [liteMode, setLiteMode] = useState<boolean>(false);
 
   const [imageCache, setImageCache] = useState<ImageCache>({});
   const [viewingImageSrc, setViewingImageSrc] = useState<string | null>(null);
@@ -137,9 +142,10 @@ function Plugin(): JSX.Element {
     const offVis = on<PinsVisibilityHandler>("PINS_VISIBILITY", ({ visible }) =>
       setPinsVisible(visible),
     );
-    const offCtx = on<PluginContextHandler>("PLUGIN_CONTEXT", ({ fileKey }) =>
-      setFileKey(fileKey),
-    );
+    const offCtx = on<PluginContextHandler>("PLUGIN_CONTEXT", (ctx) => {
+      setFileKey(ctx.fileKey);
+      setLiteMode(ctx.liteMode);
+    });
     const offImgUp = on<ImageUploadedHandler>(
       "IMAGE_UPLOADED",
       ({ tempId, imageNodeId }) => {
@@ -211,6 +217,15 @@ function Plugin(): JSX.Element {
     const next = !pinsVisible;
     setPinsVisible(next);
     emit<TogglePinsVisibilityHandler>("TOGGLE_PINS_VISIBILITY", { visible: next });
+  }
+
+  function handleToggleLiteMode(): void {
+    // Optimistic update: flip the UI state immediately, then ask main to
+    // persist. We don't wait for a confirmation; a failed write just means
+    // the preference doesn't survive the next reload.
+    const next = !liteMode;
+    setLiteMode(next);
+    emit<SetLiteModeHandler>("SET_LITE_MODE", { liteMode: next });
   }
 
   function handleViewFullSize(src: string): void {
@@ -505,7 +520,10 @@ function Plugin(): JSX.Element {
     selection.length <= 1 ? "Add note" : `Add note to ${selection.length} elements`;
 
   return (
-    <Container space="medium">
+    <Container
+      space="medium"
+      class={`goldmine-root${liteMode ? " theme-lite" : ""}`}
+    >
       <VerticalSpace space="medium" />
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -513,9 +531,22 @@ function Plugin(): JSX.Element {
           <strong>Goldmine</strong>{" "}
           <Muted>· {notes.length} note{notes.length === 1 ? "" : "s"} on this page</Muted>
         </Text>
-        <Button secondary onClick={handleTogglePins}>
-          {pinsVisible ? "Hide pins" : "Show pins"}
-        </Button>
+        <div style={{ display: "flex", gap: 6 }}>
+          <Button
+            secondary
+            onClick={handleToggleLiteMode}
+            title={
+              liteMode
+                ? "Lite mode on — motion + effects reduced. Click to enable full effects."
+                : "Lite mode off — full motion + effects. Click to reduce."
+            }
+          >
+            {liteMode ? "Lite: on" : "Lite: off"}
+          </Button>
+          <Button secondary onClick={handleTogglePins}>
+            {pinsVisible ? "Hide pins" : "Show pins"}
+          </Button>
+        </div>
       </div>
 
       <VerticalSpace space="medium" />

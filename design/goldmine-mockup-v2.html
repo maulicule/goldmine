@@ -23,19 +23,19 @@
 
     --butter: #FFE9A3;
     --butter-edge: #E8C76A;
-    --butter-ink: #6B4A0E;
+    --butter-ink: #523708;
     --peach: #FFD6A8;
     --peach-edge: #E0966C;
-    --peach-ink: #6B3B14;
+    --peach-ink: #522A0C;
     --sage: #C8E2C0;
     --sage-edge: #7FB373;
-    --sage-ink: #2D5325;
+    --sage-ink: #1F3D19;
     --sky: #BFD8F0;
     --sky-edge: #6F9CC9;
-    --sky-ink: #1F4670;
+    --sky-ink: #143352;
     --lilac: #D9CCF0;
     --lilac-edge: #9D85C7;
-    --lilac-ink: #4A2F7A;
+    --lilac-ink: #361F5C;
 
     --danger: #C8584A;
     --danger-soft: #FBE4E0;
@@ -46,7 +46,7 @@
     --shadow-lg: 0 4px 8px rgba(80,60,30,0.05), 0 12px 28px rgba(80,60,30,0.08);
 
     --grain-blend: multiply;
-    --grain-opacity: 0.04;
+    --grain-opacity: 0.075;
     --cursor-glow: rgba(255,233,163,0.35);
   }
   .theme-dark {
@@ -86,7 +86,7 @@
     --shadow-lg: 0 4px 12px rgba(0,0,0,0.5), 0 16px 36px rgba(0,0,0,0.5);
 
     --grain-blend: screen;
-    --grain-opacity: 0.05;
+    --grain-opacity: 0.085;
     --cursor-glow: rgba(240,206,111,0.18);
   }
 
@@ -212,17 +212,7 @@
     position: relative;
     isolation: isolate;
   }
-  /* Paper grain overlay — applied via pseudo-element using SVG turbulence */
-  .plugin::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.7 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-    opacity: var(--grain-opacity);
-    mix-blend-mode: var(--grain-blend);
-    z-index: 1;
-  }
+  /* Static grain disabled — grain now lives in the cursor halo (see .note-row::after) */
   .plugin > * { position: relative; z-index: 2; }
 
   .plugin-chrome {
@@ -317,6 +307,8 @@
     cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,0.1);
     transition: transform 80ms cubic-bezier(0.5,0,0.5,2), box-shadow 200ms;
     font-variation-settings: 'wght' 500;
+    position: relative;
+    overflow: visible;
   }
   .primary-btn:hover { font-variation-settings: 'wght' 600; }
   .primary-btn:active { transform: scale(0.96, 1.02); }
@@ -417,13 +409,28 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(380px circle at var(--mx) var(--my), var(--cursor-glow), transparent 50%);
+    pointer-events: none;
+    background:
+      radial-gradient(260px circle at var(--mx) var(--my), var(--cursor-glow) 0%, transparent 50%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='2.4' numOctaves='2' stitchTiles='stitch' seed='8'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.92  0 0 0 0 0.78  0.35 0 0 0 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+    background-blend-mode: screen, normal;
+    -webkit-mask-image: radial-gradient(260px circle at var(--mx) var(--my), black 5%, transparent 55%);
+            mask-image: radial-gradient(260px circle at var(--mx) var(--my), black 5%, transparent 55%);
     opacity: 0;
     transition: opacity 200ms;
-    pointer-events: none;
   }
   .note-row:hover::after { opacity: 1; }
   .note-row:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+
+  /* Cursor halo derives from the note's tag color (uniform alpha across tags) */
+  .theme-light .note-row:has(.pin-svg.peach) { --cursor-glow: rgba(255, 214, 168, 0.35); }
+  .theme-light .note-row:has(.pin-svg.sage)  { --cursor-glow: rgba(200, 226, 192, 0.35); }
+  .theme-light .note-row:has(.pin-svg.sky)   { --cursor-glow: rgba(191, 216, 240, 0.35); }
+  .theme-light .note-row:has(.pin-svg.lilac) { --cursor-glow: rgba(217, 204, 240, 0.35); }
+  .theme-dark .note-row:has(.pin-svg.peach)  { --cursor-glow: rgba(245, 181, 132, 0.18); }
+  .theme-dark .note-row:has(.pin-svg.sage)   { --cursor-glow: rgba(168, 205, 157, 0.18); }
+  .theme-dark .note-row:has(.pin-svg.sky)    { --cursor-glow: rgba(148, 181, 217, 0.18); }
+  .theme-dark .note-row:has(.pin-svg.lilac)  { --cursor-glow: rgba(184, 159, 217, 0.18); }
   .note-row.active {
     border-color: var(--butter-edge);
     box-shadow: 0 0 0 2px var(--butter), var(--shadow-md);
@@ -512,6 +519,29 @@
     100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
   }
 
+  /* CTA confetti — bigger spread, mixed pastels for the "Drop a nugget" moment */
+  .cta-burst {
+    position: absolute; top: 50%; left: 50%;
+    width: 0; height: 0; pointer-events: none;
+  }
+  .cta-burst span {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    animation: cta-fly 950ms cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+  }
+  .cta-burst span:nth-child(1) { background: #FFE9A3; --dx: -38px; --dy: -30px; }
+  .cta-burst span:nth-child(2) { background: #FFD6A8; --dx: 32px;  --dy: -34px; animation-delay: 30ms; }
+  .cta-burst span:nth-child(3) { background: #C8E2C0; --dx: 6px;   --dy: -46px; animation-delay: 60ms; }
+  .cta-burst span:nth-child(4) { background: #BFD8F0; --dx: -22px; --dy: -42px; animation-delay: 90ms; }
+  .cta-burst span:nth-child(5) { background: #D9CCF0; --dx: 26px;  --dy: -28px; animation-delay: 50ms; }
+  .cta-burst span:nth-child(6) { background: #FFE9A3; --dx: -8px;  --dy: -50px; animation-delay: 110ms; }
+  .cta-burst span:nth-child(7) { background: #FFD6A8; --dx: 18px;  --dy: -38px; animation-delay: 80ms; }
+  .cta-burst span:nth-child(8) { background: #C8E2C0; --dx: -32px; --dy: -22px; animation-delay: 130ms; }
+  @keyframes cta-fly {
+    0% { transform: translate(0,0) scale(0.3); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+  }
+
   /* ============ DELETE CONFIRM ============ */
   .confirm-strip {
     margin-top: 10px; padding: 10px 12px;
@@ -543,18 +573,29 @@
     display: flex; align-items: center; justify-content: center;
     position: relative;
   }
-  .empty-illu .pickaxe {
-    width: 50px; height: 50px;
-    color: var(--butter-ink);
-    animation: pickaxe-strike 2.8s ease-in-out infinite;
-    transform-origin: 70% 30%;
+  .empty-illu .empty-anim {
+    width: 64px; height: 64px;
   }
-  @keyframes pickaxe-strike {
-    0%, 50%, 100% { transform: rotate(0deg); }
-    10% { transform: rotate(-22deg); }
-    20% { transform: rotate(0deg); }
-    30% { transform: rotate(-14deg); }
-    40% { transform: rotate(0deg); }
+  .empty-anim .empty-pin {
+    animation: empty-pin-bob 2.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes empty-pin-bob {
+    0%   { transform: translateY(-28px); opacity: 0; }
+    18%  { transform: translateY(0);     opacity: 1; }
+    24%  { transform: translateY(-4px); }
+    32%  { transform: translateY(0); }
+    85%  { transform: translateY(0);     opacity: 1; }
+    100% { transform: translateY(-28px); opacity: 0; }
+  }
+  .empty-anim .empty-frame {
+    animation: empty-frame-glow 2.8s ease-in-out infinite;
+  }
+  @keyframes empty-frame-glow {
+    0%, 100% { opacity: 0.45; }
+    20%      { opacity: 0.85; }
+    35%      { opacity: 0.45; }
   }
   .empty-title { font-size: 15px; font-weight: 500; color: var(--ink); margin: 0 0 4px; }
   .empty-text { font-size: 13px; color: var(--ink-soft); margin: 0; line-height: 1.55; }
@@ -654,8 +695,9 @@
   .big-pin-svg .pc { fill: var(--butter); stroke: var(--butter-edge); stroke-width: 1; }
   .big-pin-svg .ph { fill: none; stroke: var(--surface); stroke-width: 3; }
   .big-pin-svg .pn {
-    font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600;
     fill: var(--butter-ink); dominant-baseline: central; text-anchor: middle;
+    font-variation-settings: 'wght' 600;
   }
   .big-pin-svg.peach .pc { fill: var(--peach); stroke: var(--peach-edge); }
   .big-pin-svg.peach .pn { fill: var(--peach-ink); }
@@ -810,7 +852,7 @@
 <div class="page">
 
   <header class="page-head">
-    <div class="eyebrow">design exploration · v2 · craft pass</div>
+    <div class="eyebrow">design exploration · v2.5 · gold-leaf shimmer (warmed + finer)</div>
     <h1 class="page-title">
       <span class="page-title-dot"></span>
       <svg class="brand-svg" viewBox="0 0 240 56" xmlns="http://www.w3.org/2000/svg">
@@ -863,9 +905,13 @@
                   </div>
                   <div class="empty">
                     <div class="empty-illu">
-                      <svg class="pickaxe" viewBox="0 0 48 48" fill="none">
-                        <path d="M12 36L26 22M26 22L34 14L40 20L32 28M26 22L32 28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <circle cx="14" cy="34" r="3" fill="currentColor" opacity="0.4"/>
+                      <svg class="empty-anim" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <rect class="empty-frame" x="10" y="24" width="44" height="32" rx="3" stroke="var(--peach-edge, #E0966C)" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+                        <g class="empty-pin">
+                          <circle cx="46" cy="22" r="10" fill="var(--surface, #FFFFFF)"/>
+                          <circle cx="46" cy="22" r="8.5" fill="var(--butter, #FFE9A3)" stroke="var(--butter-edge, #E8C76A)" stroke-width="1"/>
+                          <text x="46" y="22" dominant-baseline="central" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" font-weight="600" fill="var(--butter-ink, #523708)">1</text>
+                        </g>
                       </svg>
                     </div>
                     <p class="empty-title">Pick something to leave a nugget</p>
@@ -896,7 +942,7 @@
                       <button class="ghost-pill"><span class="ico">+</span>Add image</button>
                     </div>
                   </div>
-                  <button class="primary-btn">Drop a nugget</button>
+                  <button class="primary-btn" data-confetti>Drop a nugget<span class="cta-burst"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></button>
                 </div>
               </div>
 
@@ -993,9 +1039,13 @@
                   </div>
                   <div class="empty">
                     <div class="empty-illu">
-                      <svg class="pickaxe" viewBox="0 0 48 48" fill="none">
-                        <path d="M12 36L26 22M26 22L34 14L40 20L32 28M26 22L32 28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <circle cx="14" cy="34" r="3" fill="currentColor" opacity="0.4"/>
+                      <svg class="empty-anim" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <rect class="empty-frame" x="10" y="24" width="44" height="32" rx="3" stroke="var(--peach-edge, #E0966C)" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+                        <g class="empty-pin">
+                          <circle cx="46" cy="22" r="10" fill="var(--surface, #FFFFFF)"/>
+                          <circle cx="46" cy="22" r="8.5" fill="var(--butter, #FFE9A3)" stroke="var(--butter-edge, #E8C76A)" stroke-width="1"/>
+                          <text x="46" y="22" dominant-baseline="central" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" font-weight="600" fill="var(--butter-ink, #523708)">1</text>
+                        </g>
                       </svg>
                     </div>
                     <p class="empty-title">Pick something to leave a nugget</p>
@@ -1026,7 +1076,7 @@
                       <button class="ghost-pill"><span class="ico">+</span>Add image</button>
                     </div>
                   </div>
-                  <button class="primary-btn">Drop a nugget</button>
+                  <button class="primary-btn" data-confetti>Drop a nugget<span class="cta-burst"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></button>
                 </div>
               </div>
 
@@ -1175,7 +1225,7 @@
                       <div style="margin-top: 10px; padding: 10px; background: var(--sky); border-radius: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sky-ink); flex-wrap: wrap;">
                         <strong style="font-weight: 500;">2 more selected.</strong>
                         <span class="spacer"></span>
-                        <button class="action-btn" style="background: var(--sky-ink); color: var(--bg); border-color: var(--sky-ink);">Attach both</button>
+                        <button class="action-btn" style="background: var(--sky-ink); color: #FFFFFF; border-color: var(--sky-ink);">Attach both</button>
                       </div>
                     </div>
                   </div>
@@ -1239,7 +1289,7 @@
                       <div style="margin-top: 10px; padding: 10px; background: var(--sky); border-radius: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sky-ink); flex-wrap: wrap;">
                         <strong style="font-weight: 500;">2 more selected.</strong>
                         <span class="spacer"></span>
-                        <button class="action-btn" style="background: var(--sky-ink); color: var(--bg); border-color: var(--sky-ink);">Attach both</button>
+                        <button class="action-btn" style="background: var(--sky-ink); color: #FFFFFF; border-color: var(--sky-ink);">Attach both</button>
                       </div>
                     </div>
                   </div>
@@ -1288,7 +1338,7 @@
       <div class="mode-pair">
         <div>
           <p class="mode-label"><span class="pulse"></span>Light canvas</p>
-          <div class="canvas-stage">
+          <div class="canvas-stage theme-light">
             <div class="canvas-pin-set">
               <div style="position: relative; display: inline-block;">
                 <div class="frame-stub"><div class="frame-label">Checkout / CTA</div></div>
@@ -1371,17 +1421,17 @@
       <p style="color: #5F5648; font-size: 13px; max-width: 560px; margin: 0 0 20px;">Each nugget can be tagged a color. Pins, chips, and panel halos all pick up the tag — so a busy file becomes scannable by hue.</p>
       <div class="theme-light" style="background: #F4EFE5; padding: 32px; border-radius: 14px;">
         <div class="swatches">
-          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle class="ph" fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle class="pc" fill="#FFE9A3" stroke="#E8C76A" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="500" fill="#6B4A0E">1</text></svg><div class="label">Butter</div></div>
-          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#FFD6A8" stroke="#E0966C" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="500" fill="#6B3B14">2</text></svg><div class="label">Peach</div></div>
-          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#C8E2C0" stroke="#7FB373" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="500" fill="#2D5325">3</text></svg><div class="label">Sage</div></div>
-          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#BFD8F0" stroke="#6F9CC9" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="500" fill="#1F4670">4</text></svg><div class="label">Sky</div></div>
-          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#D9CCF0" stroke="#9D85C7" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="500" fill="#4A2F7A">5</text></svg><div class="label">Lilac</div></div>
+          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle class="ph" fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle class="pc" fill="#FFE9A3" stroke="#E8C76A" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="600" fill="#523708">1</text></svg><div class="label">Butter</div></div>
+          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#FFD6A8" stroke="#E0966C" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="600" fill="#522A0C">2</text></svg><div class="label">Peach</div></div>
+          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#C8E2C0" stroke="#7FB373" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="600" fill="#1F3D19">3</text></svg><div class="label">Sage</div></div>
+          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#BFD8F0" stroke="#6F9CC9" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="600" fill="#143352">4</text></svg><div class="label">Sky</div></div>
+          <div class="swatch"><svg class="static-pin" viewBox="0 0 40 40"><circle fill="none" stroke="#FFFFFF" stroke-width="3" cx="20" cy="20" r="17"/><circle fill="#D9CCF0" stroke="#9D85C7" cx="20" cy="20" r="17"/><text x="20" y="20" text-anchor="middle" dominant-baseline="central" font-family="DM Sans" font-size="16" font-weight="600" fill="#361F5C">5</text></svg><div class="label">Lilac</div></div>
         </div>
       </div>
 
       <h3 style="margin: 40px 0 4px; font-size: 16px; font-weight: 500;">Linked-pair connector (animated)</h3>
       <p style="color: #5F5648; font-size: 13px; max-width: 560px; margin: 0 0 20px;">When a nugget links to another, a soft curved hairline runs between them — picks up the source's tag color, draws in over 1200ms with a `stroke-dasharray` animation. Hover either pin to highlight the path.</p>
-      <div class="canvas-stage" style="min-height: 200px;">
+      <div class="canvas-stage theme-light" style="min-height: 200px;">
         <div class="linked-pair">
           <svg class="connector" viewBox="0 0 240 140" fill="none">
             <path d="M 40 30 Q 120 -20, 200 100" stroke="#E8C76A" stroke-width="2" fill="none" stroke-linecap="round"/>
@@ -1595,12 +1645,11 @@
     });
   });
 
-  // Micro-confetti on Copied click — replay the animation
+  // Confetti replay on click — handles both .copied-burst and .cta-burst
   document.querySelectorAll('[data-confetti]').forEach(function(btn) {
     btn.addEventListener('click', function() {
-      var burst = btn.querySelector('.copied-burst');
+      var burst = btn.querySelector('.copied-burst, .cta-burst');
       if (!burst) return;
-      // Re-trigger animation by cloning the burst
       var clone = burst.cloneNode(true);
       burst.parentNode.replaceChild(clone, burst);
     });

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Goldmine — typography options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=DM+Mono:wght@400;500&family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&family=Inter:opsz,wght@14..32,400..700&family=Instrument+Serif:ital@0;1&family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --cream: #FBF8F3;
+    --cream-deep: #F4EFE5;
+    --ink: #2E2620;
+    --ink-soft: #5F5648;
+    --muted: #9A8E7E;
+    --line: #EDE6DB;
+    --paper: #FFFFFF;
+    --butter: #FFE9A3;
+    --butter-edge: #E8C76A;
+    --butter-ink: #523708;
+    --peach: #FFD6A8;
+    --peach-edge: #E0966C;
+    --peach-ink: #522A0C;
+    --sage: #C8E2C0;
+    --sage-edge: #7FB373;
+    --sage-ink: #1F3D19;
+    --lilac: #D9CCF0;
+    --lilac-edge: #9D85C7;
+    --lilac-ink: #361F5C;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #ECE5D7;
+    color: var(--ink);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--butter); color: var(--ink); }
+
+  .page { max-width: 1320px; margin: 0 auto; padding: 56px 32px 96px; }
+
+  .page-head { margin-bottom: 48px; padding-bottom: 32px; border-bottom: 1px solid #DDD4C2; }
+  .eyebrow { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px; }
+  .page-title { font-size: 36px; font-weight: 500; letter-spacing: -0.6px; margin: 0 0 12px; }
+  .page-sub { color: var(--ink-soft); font-size: 15.5px; max-width: 720px; margin: 0; line-height: 1.65; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+    margin-top: 40px;
+  }
+  @media (min-width: 980px)  { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1280px) { .grid { grid-template-columns: repeat(5, 1fr); } }
+
+  .option {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px 22px 26px;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .option.recommended { border: 2px solid var(--butter-edge); }
+  .option.recommended::before {
+    content: 'Recommended';
+    position: absolute; top: -11px; left: 22px;
+    background: var(--butter); color: var(--butter-ink);
+    font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 500;
+  }
+
+  .opt-num {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--muted); letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .opt-title { font-size: 18px; font-weight: 500; margin: 0 0 4px; letter-spacing: -0.2px; }
+  .opt-rationale { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; margin: 0 0 18px; }
+
+  .specimen-block {
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 18px;
+    margin-bottom: 14px;
+  }
+  .specimen-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* Sample pin */
+  .pin-set { display: flex; gap: 14px; align-items: center; }
+  .pin-sample {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--butter); border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 1px var(--butter-edge);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--butter-ink);
+  }
+  .pin-sample.peach { background: var(--peach); box-shadow: 0 0 0 1px var(--peach-edge); color: var(--peach-ink); }
+  .pin-sample.sage { background: var(--sage); box-shadow: 0 0 0 1px var(--sage-edge); color: var(--sage-ink); }
+  .pin-sample.lilac { background: var(--lilac); box-shadow: 0 0 0 1px var(--lilac-edge); color: var(--lilac-ink); }
+
+  .note-mock {
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px;
+  }
+  .note-mock .text { color: var(--ink); }
+  .note-mock .meta { color: var(--muted); margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .note-mock .meta-dot { width: 3px; height: 3px; border-radius: 50%; background: #B5A797; }
+  .chip-sample {
+    display: inline-flex; align-items: center; padding: 2px 8px;
+    background: var(--peach); color: var(--peach-ink);
+    border-radius: 999px; font-weight: 500;
+  }
+
+  .brand-line { display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--butter); border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px var(--butter-edge); }
+
+  .btn-sample {
+    display: inline-block; padding: 9px 18px;
+    background: var(--ink); color: var(--cream);
+    border: none; border-radius: 999px;
+    font-weight: 500; cursor: default;
+  }
+
+  /* ============== OPTION 1: GENERAL SANS + FRAUNCES ============== */
+  .opt-1 { font-family: 'General Sans', sans-serif; }
+  .opt-1 .brand {
+    font-family: 'Fraunces', serif;
+    font-size: 28px; font-weight: 600;
+    font-variation-settings: 'opsz' 144, 'SOFT' 60;
+    letter-spacing: -0.5px;
+  }
+  .opt-1 .pin-sample {
+    font-family: 'Fraunces', serif;
+    font-size: 16px; font-weight: 600;
+    font-variation-settings: 'opsz' 9, 'SOFT' 50;
+  }
+  .opt-1 .pin-sample.large { font-size: 18px; }
+  .opt-1 .note-mock .text { font-size: 13px; font-weight: 400; line-height: 1.55; }
+  .opt-1 .note-mock .meta { font-size: 11.5px; }
+  .opt-1 .label { font-size: 13px; font-weight: 500; }
+  .opt-1 .chip-sample { font-size: 11px; }
+  .opt-1 .btn-sample { font-size: 13px; }
+
+  /* ============== OPTION 2: DM SANS + DM MONO (current) ============== */
+  .opt-2 { font-family: 'DM Sans', sans-serif; }
+  .opt-2 .brand { font-size: 24px; font-weight: 500; letter-spacing: -0.3px; }
+  .opt-2 .pin-sample {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .opt-2 .pin-sample.large { font-size: 15px; }
+  .opt-2 .note-mock .text { font-size: 13px; font-weight: 400; line-height: 1.55; }
+  .opt-2 .note-mock .meta { font-size: 11.5px; font-family: 'DM Mono', monospace; }
+  .opt-2 .label { font-size: 13px; font-weight: 500; }
+  .opt-2 .chip-sample { font-size: 11px; }
+  .opt-2 .btn-sample { font-size: 13px; }
+
+  /* ============== OPTION 3: PLUS JAKARTA SANS (all-sans) ============== */
+  .opt-3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+  .opt-3 .brand { font-size: 25px; font-weight: 600; letter-spacing: -0.5px; }
+  .opt-3 .pin-sample {
+    font-size: 15px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .opt-3 .pin-sample.large { font-size: 17px; }
+  .opt-3 .note-mock .text { font-size: 13px; font-weight: 400; line-height: 1.55; }
+  .opt-3 .note-mock .meta { font-size: 11.5px; }
+  .opt-3 .label { font-size: 13px; font-weight: 600; }
+  .opt-3 .chip-sample { font-size: 11px; font-weight: 600; }
+  .opt-3 .btn-sample { font-size: 13px; font-weight: 600; }
+
+  /* ============== OPTION 4: INTER + INSTRUMENT SERIF ============== */
+  .opt-4 { font-family: 'Inter', sans-serif; }
+  .opt-4 .brand { font-family: 'Instrument Serif', serif; font-size: 32px; font-weight: 400; letter-spacing: -0.4px; }
+  .opt-4 .pin-sample {
+    font-family: 'Instrument Serif', serif;
+    font-size: 18px; font-weight: 400;
+  }
+  .opt-4 .pin-sample.large { font-size: 20px; }
+  .opt-4 .note-mock .text { font-size: 13px; font-weight: 400; line-height: 1.55; letter-spacing: -0.05px; }
+  .opt-4 .note-mock .meta { font-size: 11.5px; letter-spacing: -0.05px; }
+  .opt-4 .label { font-size: 13px; font-weight: 500; }
+  .opt-4 .chip-sample { font-size: 11px; font-weight: 500; }
+  .opt-4 .btn-sample { font-size: 13px; font-weight: 500; }
+
+  /* ============== OPTION 5: DM SERIF + DM MONO (exploration) ============== */
+  .opt-5 { font-family: 'DM Serif Text', Georgia, serif; }
+  .opt-5 .brand { font-family: 'DM Serif Display', serif; font-size: 30px; font-weight: 400; letter-spacing: -0.4px; }
+  .opt-5 .pin-sample {
+    font-family: 'DM Serif Display', serif;
+    font-size: 19px; font-weight: 400;
+  }
+  .opt-5 .pin-sample.large { font-size: 21px; }
+  .opt-5 .note-mock .text { font-family: 'DM Serif Text', Georgia, serif; font-size: 13.5px; line-height: 1.6; }
+  .opt-5 .note-mock .meta { font-family: 'DM Mono', monospace; font-size: 11px; }
+  .opt-5 .label { font-family: 'DM Serif Display', serif; font-size: 13px; }
+  .opt-5 .chip-sample { font-family: 'DM Mono', monospace; font-size: 11px; }
+  .opt-5 .btn-sample { font-family: 'DM Serif Display', serif; font-size: 14px; }
+
+  .footer { margin-top: 64px; padding-top: 28px; border-top: 1px solid #DDD4C2; text-align: center; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-head">
+    <div class="eyebrow">typography · 5 systems (4 + 1 exploration)</div>
+    <h1 class="page-title">Pick a voice for Goldmine</h1>
+    <p class="page-sub">Same content, five type systems. Options 01–04 are ordered most to least recommended for the Notion-soft playful direction. Option 05 is a serif-only exploration — distinctive, divisive, included so you can see how a fully literary Goldmine would feel.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- ===================== OPTION 1 ===================== -->
+    <div class="option opt-1 recommended">
+      <div class="opt-num">01</div>
+      <h2 class="opt-title">General Sans + Fraunces</h2>
+      <p class="opt-rationale">Humanist sans for UI with a variable serif (with a SOFT axis) for nugget numbers and the brand wordmark. The serif numerals feel like little hand-set type — distinctive in a category full of geometric sans. Both fonts free.</p>
+
+      <div class="specimen-block">
+        <div class="specimen-label">brand wordmark</div>
+        <div class="brand-line">
+          <span class="brand-dot"></span>
+          <span class="brand">Goldmine</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">nugget pins</div>
+        <div class="pin-set">
+          <span class="pin-sample">7</span>
+          <span class="pin-sample peach">42</span>
+          <span class="pin-sample sage large">142</span>
+          <span class="pin-sample lilac">9</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">note card</div>
+        <div class="note-mock">
+          <div class="label" style="margin-bottom: 4px;">What you've picked</div>
+          <div class="text">Spec'd this button to 44px tall so it clears the iOS thumb-zone.</div>
+          <div class="meta">
+            <span class="chip-sample">ENG-1284</span>
+            <span class="meta-dot"></span>
+            <span>Maya · 2h ago</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">primary action</div>
+        <button class="btn-sample">Drop a nugget</button>
+      </div>
+    </div>
+
+    <!-- ===================== OPTION 2 ===================== -->
+    <div class="option opt-2">
+      <div class="opt-num">02</div>
+      <h2 class="opt-title">DM Sans + DM Mono</h2>
+      <p class="opt-rationale">Current direction, polished. DM Sans handles all UI; DM Mono brings tabular figures to nugget numbers and timestamps so multi-digit IDs always align. Lowest-risk choice. Both Google-hosted, free.</p>
+
+      <div class="specimen-block">
+        <div class="specimen-label">brand wordmark</div>
+        <div class="brand-line">
+          <span class="brand-dot"></span>
+          <span class="brand">Goldmine</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">nugget pins</div>
+        <div class="pin-set">
+          <span class="pin-sample">7</span>
+          <span class="pin-sample peach">42</span>
+          <span class="pin-sample sage large">142</span>
+          <span class="pin-sample lilac">9</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">note card</div>
+        <div class="note-mock">
+          <div class="label" style="margin-bottom: 4px;">What you've picked</div>
+          <div class="text">Spec'd this button to 44px tall so it clears the iOS thumb-zone.</div>
+          <div class="meta">
+            <span class="chip-sample">ENG-1284</span>
+            <span class="meta-dot"></span>
+            <span>Maya · 2h ago</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">primary action</div>
+        <button class="btn-sample">Drop a nugget</button>
+      </div>
+    </div>
+
+    <!-- ===================== OPTION 3 ===================== -->
+    <div class="option opt-3">
+      <div class="opt-num">03</div>
+      <h2 class="opt-title">Plus Jakarta Sans</h2>
+      <p class="opt-rationale">Slightly rounder and more open than DM Sans — leans into the playful palette. One family covers everything from UI to display so no second-font asset to manage. The friendliest single-family option.</p>
+
+      <div class="specimen-block">
+        <div class="specimen-label">brand wordmark</div>
+        <div class="brand-line">
+          <span class="brand-dot"></span>
+          <span class="brand">Goldmine</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">nugget pins</div>
+        <div class="pin-set">
+          <span class="pin-sample">7</span>
+          <span class="pin-sample peach">42</span>
+          <span class="pin-sample sage large">142</span>
+          <span class="pin-sample lilac">9</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">note card</div>
+        <div class="note-mock">
+          <div class="label" style="margin-bottom: 4px;">What you've picked</div>
+          <div class="text">Spec'd this button to 44px tall so it clears the iOS thumb-zone.</div>
+          <div class="meta">
+            <span class="chip-sample">ENG-1284</span>
+            <span class="meta-dot"></span>
+            <span>Maya · 2h ago</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">primary action</div>
+        <button class="btn-sample">Drop a nugget</button>
+      </div>
+    </div>
+
+    <!-- ===================== OPTION 4 ===================== -->
+    <div class="option opt-4">
+      <div class="opt-num">04</div>
+      <h2 class="opt-title">Inter + Instrument Serif</h2>
+      <p class="opt-rationale">Inter for surgical UI and Instrument Serif for display moments — a tall, lyrical serif that's quietly editorial. Reads more grown-up than the playful direction's natural register, but pulls Goldmine toward a more design-respected niche.</p>
+
+      <div class="specimen-block">
+        <div class="specimen-label">brand wordmark</div>
+        <div class="brand-line">
+          <span class="brand-dot"></span>
+          <span class="brand">Goldmine</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">nugget pins</div>
+        <div class="pin-set">
+          <span class="pin-sample">7</span>
+          <span class="pin-sample peach">42</span>
+          <span class="pin-sample sage large">142</span>
+          <span class="pin-sample lilac">9</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">note card</div>
+        <div class="note-mock">
+          <div class="label" style="margin-bottom: 4px;">What you've picked</div>
+          <div class="text">Spec'd this button to 44px tall so it clears the iOS thumb-zone.</div>
+          <div class="meta">
+            <span class="chip-sample">ENG-1284</span>
+            <span class="meta-dot"></span>
+            <span>Maya · 2h ago</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">primary action</div>
+        <button class="btn-sample">Drop a nugget</button>
+      </div>
+    </div>
+
+    <!-- ===================== OPTION 5 (exploration) ===================== -->
+    <div class="option opt-5">
+      <div class="opt-num">05 · exploration</div>
+      <h2 class="opt-title">DM Serif + DM Mono</h2>
+      <p class="opt-rationale">Pure exploration, per your nudge. DM Serif Display for brand and pins, DM Serif Text for body, DM Mono for figures and chips. No sans at all — Goldmine becomes a literary tool. Distinctive but risky for prolonged UI reading; works best if Goldmine positions itself as "design notes that read like a book."</p>
+
+      <div class="specimen-block">
+        <div class="specimen-label">brand wordmark</div>
+        <div class="brand-line">
+          <span class="brand-dot"></span>
+          <span class="brand">Goldmine</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">nugget pins</div>
+        <div class="pin-set">
+          <span class="pin-sample">7</span>
+          <span class="pin-sample peach">42</span>
+          <span class="pin-sample sage large">142</span>
+          <span class="pin-sample lilac">9</span>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">note card</div>
+        <div class="note-mock">
+          <div class="label" style="margin-bottom: 4px;">What you've picked</div>
+          <div class="text">Spec'd this button to 44px tall so it clears the iOS thumb-zone.</div>
+          <div class="meta">
+            <span class="chip-sample">ENG-1284</span>
+            <span class="meta-dot"></span>
+            <span>Maya · 2h ago</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specimen-block">
+        <div class="specimen-label">primary action</div>
+        <button class="btn-sample">Drop a nugget</button>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    Goldmine · typography exploration · for review only
+  </footer>
+
+</div>
+</body>
+</html>

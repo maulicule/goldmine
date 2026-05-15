@@ -1,0 +1,205 @@
+/* Goldmine design tokens — CSS custom properties.
+ *
+ * Theme is controlled by the [data-theme] attribute on documentElement.
+ * Defaults to light. The plugin should listen for Figma's color-mode
+ * changes (via the figma.editorType / themeColors API) and toggle:
+ *
+ *   document.documentElement.dataset.theme = 'light' | 'dark'
+ *
+ * All other CSS in the plugin should consume these variables.
+ * Hard-coded hex values outside this file are an anti-pattern.
+ */
+
+:root,
+[data-theme="light"] {
+  /* Surfaces */
+  --gm-bg:           #FBF8F3;
+  --gm-bg-deep:      #F4EFE5;
+  --gm-surface:      #FFFFFF;
+  --gm-surface-soft: #FBF8F3;
+
+  /* Ink (text and structural color) */
+  --gm-ink:        #2E2620;
+  --gm-ink-soft:   #5F5648;
+  --gm-muted:      #9A8E7E;
+  --gm-whisper:    #B5A797;
+
+  /* Lines + dividers */
+  --gm-line:      #EDE6DB;
+  --gm-line-soft: #F4EFE5;
+
+  /* Tag — butter (default) */
+  --gm-butter:      #FFE9A3;
+  --gm-butter-edge: #E8C76A;
+  --gm-butter-ink:  #523708;
+
+  /* Tag — peach */
+  --gm-peach:      #FFD6A8;
+  --gm-peach-edge: #E0966C;
+  --gm-peach-ink:  #522A0C;
+
+  /* Tag — sage */
+  --gm-sage:      #C8E2C0;
+  --gm-sage-edge: #7FB373;
+  --gm-sage-ink:  #1F3D19;
+
+  /* Tag — sky */
+  --gm-sky:      #BFD8F0;
+  --gm-sky-edge: #6F9CC9;
+  --gm-sky-ink:  #143352;
+
+  /* Tag — lilac */
+  --gm-lilac:      #D9CCF0;
+  --gm-lilac-edge: #9D85C7;
+  --gm-lilac-ink:  #361F5C;
+
+  /* Danger */
+  --gm-danger:      #C8584A;
+  --gm-danger-edge: #F0C3BC;
+  --gm-danger-soft: #FBE4E0;
+
+  /* Shadows */
+  --gm-shadow-sm: 0 1px 2px rgba(80,60,30,0.04), 0 2px 6px rgba(80,60,30,0.04);
+  --gm-shadow-md: 0 1px 2px rgba(80,60,30,0.04), 0 4px 12px rgba(80,60,30,0.05);
+  --gm-shadow-lg: 0 4px 8px rgba(80,60,30,0.05), 0 12px 28px rgba(80,60,30,0.08);
+
+  /* Cursor halo (default — overridden per tag below) */
+  --gm-cursor-glow: rgba(232,199,106,0.35);
+}
+
+[data-theme="dark"] {
+  --gm-bg:           #1F1B17;
+  --gm-bg-deep:      #161311;
+  --gm-surface:      #2A2520;
+  --gm-surface-soft: #332D27;
+
+  --gm-ink:        #F2EAD8;
+  --gm-ink-soft:   #C9BFA9;
+  --gm-muted:      #8A8074;
+  --gm-whisper:    #6B6258;
+
+  --gm-line:      #3D362F;
+  --gm-line-soft: #2F2A24;
+
+  --gm-butter:      #F0CE6F;
+  --gm-butter-edge: #B8932F;
+  --gm-butter-ink:  #2A1F08;
+
+  --gm-peach:      #F5B584;
+  --gm-peach-edge: #B5754A;
+  --gm-peach-ink:  #2A1408;
+
+  --gm-sage:      #A8CD9D;
+  --gm-sage-edge: #5E8F52;
+  --gm-sage-ink:  #142A0E;
+
+  --gm-sky:      #94B5D9;
+  --gm-sky-edge: #4F7BAA;
+  --gm-sky-ink:  #0E2944;
+
+  --gm-lilac:      #B89FD9;
+  --gm-lilac-edge: #7A5FAE;
+  --gm-lilac-ink:  #28184A;
+
+  --gm-danger:      #E08577;
+  --gm-danger-edge: #6E2D20;
+  --gm-danger-soft: #4A2018;
+
+  --gm-shadow-sm: 0 1px 2px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3);
+  --gm-shadow-md: 0 1px 2px rgba(0,0,0,0.4), 0 6px 18px rgba(0,0,0,0.4);
+  --gm-shadow-lg: 0 4px 12px rgba(0,0,0,0.5), 0 16px 36px rgba(0,0,0,0.5);
+
+  --gm-cursor-glow: rgba(240,206,111,0.18);
+}
+
+/* Per-tag cursor halo. Set data-tag on the note-row element. */
+[data-tag="peach"] { --gm-cursor-glow: rgba(255,214,168,0.35); }
+[data-tag="sage"]  { --gm-cursor-glow: rgba(200,226,192,0.35); }
+[data-tag="sky"]   { --gm-cursor-glow: rgba(191,216,240,0.35); }
+[data-tag="lilac"] { --gm-cursor-glow: rgba(217,204,240,0.35); }
+
+[data-theme="dark"] [data-tag="peach"] { --gm-cursor-glow: rgba(245,181,132,0.18); }
+[data-theme="dark"] [data-tag="sage"]  { --gm-cursor-glow: rgba(168,205,157,0.18); }
+[data-theme="dark"] [data-tag="sky"]   { --gm-cursor-glow: rgba(148,181,217,0.18); }
+[data-theme="dark"] [data-tag="lilac"] { --gm-cursor-glow: rgba(184,159,217,0.18); }
+
+/* Theme-stable tokens (identical across light/dark) */
+:root {
+  /* Text on dark colored fill — stays white regardless of theme */
+  --gm-on-fill: #FFFFFF;
+
+  /* Typography */
+  --gm-font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --gm-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Type scale */
+  --gm-text-2xs:     10px;   /* eyebrow / micro caps */
+  --gm-text-xs:      11px;   /* chip, meta */
+  --gm-text-sm:      12px;   /* panel-sub, button */
+  --gm-text-base:    13px;   /* body, note text */
+  --gm-text-md:      14px;   /* h3, inline pin number */
+  --gm-text-lg:      15px;   /* empty title */
+  --gm-text-xl:      16px;   /* h2 */
+  --gm-text-2xl:     18px;   /* onboarding title */
+  --gm-text-3xl:     24px;   /* section title */
+  --gm-text-display: 44px;   /* brand wordmark */
+
+  /* Weights */
+  --gm-weight-regular: 400;
+  --gm-weight-medium:  500;
+  --gm-weight-bold:    600;
+
+  /* Spacing */
+  --gm-space-1:  4px;
+  --gm-space-2:  6px;
+  --gm-space-3:  8px;
+  --gm-space-4: 10px;
+  --gm-space-5: 12px;
+  --gm-space-6: 14px;
+  --gm-space-7: 16px;
+  --gm-space-8: 20px;
+  --gm-space-9: 24px;
+
+  /* Radius */
+  --gm-radius-sm:   4px;   /* canvas frame stub */
+  --gm-radius-md:   6px;   /* image inside lightbox */
+  --gm-radius-lg:  10px;   /* attach row, image thumb */
+  --gm-radius-xl:  12px;   /* composer, error banner */
+  --gm-radius-2xl: 14px;   /* note row, plugin shell */
+  --gm-radius-3xl: 18px;   /* mockup outer frame */
+  --gm-radius-pill: 999px; /* buttons, chips, pins */
+
+  /* Motion — durations */
+  --gm-duration-press:   80ms;
+  --gm-duration-fast:   160ms;
+  --gm-duration-base:   200ms;
+  --gm-duration-slow:   260ms;
+  --gm-duration-slower: 400ms;
+  --gm-duration-loop:  2800ms;
+
+  /* Motion — easings */
+  --gm-ease-out:      cubic-bezier(0.4, 0, 0.4, 1);
+  --gm-ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --gm-ease-press:    cubic-bezier(0.5, 0, 0.5, 2);
+  --gm-ease-out-back: cubic-bezier(0.18, 0.85, 0.32, 1);
+
+  /* Pin dimensions */
+  --gm-pin-inline-size: 32px;
+  --gm-pin-canvas-size: 40px;
+}
+
+/* Custom selection — butter, every theme. */
+::selection     { background: #FFE9A3; color: #2E2620; }
+::-moz-selection { background: #FFE9A3; color: #2E2620; }
+
+/* Reduced motion — strip animation durations to a near-zero */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gm-duration-press:    1ms;
+    --gm-duration-fast:     1ms;
+    --gm-duration-base:     1ms;
+    --gm-duration-slow:     1ms;
+    --gm-duration-slower:   1ms;
+    --gm-duration-loop:     1ms;
+  }
+}

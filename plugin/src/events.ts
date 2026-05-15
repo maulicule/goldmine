@@ -142,10 +142,34 @@ export interface ErrorHandler extends EventHandler {
 }
 
 /** Main -> UI: file-level context that doesn't change during plugin life.
- *  Currently the file key (used for generating Figma deep links). */
+ *  Currently the file key (used for generating Figma deep links), the
+ *  user's per-device `liteMode` preference, and whether the 3-step
+ *  onboarding intro has already been dismissed. Both prefs are persisted
+ *  to `figma.clientStorage`. */
 export interface PluginContextHandler extends EventHandler {
   name: "PLUGIN_CONTEXT";
-  handler: (payload: { fileKey: string | null }) => void;
+  handler: (payload: {
+    fileKey: string | null;
+    liteMode: boolean;
+    onboardingDismissed: boolean;
+  }) => void;
+}
+
+/** UI -> main: write the user's lite-mode preference to clientStorage.
+ *  Lite mode suppresses motion and decorative effects (grain, cursor-glow,
+ *  confetti, draw-on animations) for users who want a quieter or
+ *  lower-overhead plugin window. Stored per-user, per-device. */
+export interface SetLiteModeHandler extends EventHandler {
+  name: "SET_LITE_MODE";
+  handler: (payload: { liteMode: boolean }) => void;
+}
+
+/** UI -> main: mark the 3-step onboarding intro as dismissed, so returning
+ *  users skip straight to the main panel on next open. Stored per-user,
+ *  per-device in clientStorage. */
+export interface SetOnboardingDismissedHandler extends EventHandler {
+  name: "SET_ONBOARDING_DISMISSED";
+  handler: (payload: { dismissed: boolean }) => void;
 }
 
 // ---------- image events ----------
