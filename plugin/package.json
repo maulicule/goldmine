@@ -30,8 +30,11 @@
     "networkAccess": {
       "allowedDomains": ["none"]
     },
-    "relaunchButtons": [
-      { "command": "open", "name": "View Goldmine notes" }
-    ]
+    "relaunchButtons": {
+      "open": {
+        "name": "View Goldmine notes",
+        "main": "src/main.ts"
+      }
+    }
   }
 }

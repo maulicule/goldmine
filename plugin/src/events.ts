@@ -69,6 +69,20 @@ export interface SelectNodeHandler extends EventHandler {
   handler: (payload: { nodeId: FigmaNodeId }) => void;
 }
 
+/** Multi-element variant: selects all of `nodeIds` on the current page and
+ *  zooms the viewport to the bounding box covering them. */
+export interface SelectNodesHandler extends EventHandler {
+  name: "SELECT_NODES";
+  handler: (payload: { nodeIds: FigmaNodeId[] }) => void;
+}
+
+/** Switch pages if needed, then select+zoom the note's first attached
+ *  element. Used to jump from a connected-nugget chip to its target. */
+export interface JumpToNoteHandler extends EventHandler {
+  name: "JUMP_TO_NOTE";
+  handler: (payload: { noteId: NoteId }) => void;
+}
+
 /** UI is ready, please send initial state. */
 export interface UiReadyHandler extends EventHandler {
   name: "UI_READY";
@@ -81,6 +95,13 @@ export interface TogglePinsVisibilityHandler extends EventHandler {
   handler: (payload: { visible: boolean }) => void;
 }
 
+/** UI -> main: resize the plugin window. Used by the image lightbox so the
+ *  full-size view has somewhere to live. */
+export interface ResizeUiHandler extends EventHandler {
+  name: "RESIZE_UI";
+  handler: (payload: { width: number; height: number }) => void;
+}
+
 // ---------- main -> UI ----------
 
 export interface NotesLoadedHandler extends EventHandler {
@@ -91,6 +112,10 @@ export interface NotesLoadedHandler extends EventHandler {
      *  these notes. Lets the UI render "Attached to: Button, Heading"
      *  without a round-trip per ID. */
     nodeNames: Record<FigmaNodeId, string>;
+    /** Every note in the file, keyed by id. Used by the UI when a note on
+     *  the current page is linked to a note on another page — we need the
+     *  target's nugget number and page hint to render the link chip. */
+    allNotes: Record<NoteId, GoldmineNote>;
   }) => void;
 }
 
@@ -121,4 +146,59 @@ export interface ErrorHandler extends EventHandler {
 export interface PluginContextHandler extends EventHandler {
   name: "PLUGIN_CONTEXT";
   handler: (payload: { fileKey: string | null }) => void;
+}
+
+// ---------- image events ----------
+//
+// Uploading: UI reads file bytes, emits UPLOAD_IMAGE with a temp id; main
+// creates an asset rectangle on the Goldmine Assets page and emits
+// IMAGE_UPLOADED with the permanent imageNodeId. The temp id lets the UI
+// match the response back to the right placeholder while the user might
+// be uploading multiple images at once.
+//
+// Loading (for display): UI emits REQUEST_IMAGE; main reads the image
+// bytes off the asset rectangle's fill hash and emits IMAGE_LOADED.
+
+export interface UploadImageHandler extends EventHandler {
+  name: "UPLOAD_IMAGE";
+  handler: (payload: {
+    tempId: string;
+    bytes: Uint8Array;
+    mimeType: string;
+    alt?: string;
+  }) => void;
+}
+
+export interface ImageUploadedHandler extends EventHandler {
+  name: "IMAGE_UPLOADED";
+  handler: (payload: {
+    tempId: string;
+    imageNodeId: FigmaNodeId;
+    width: number;
+    height: number;
+  }) => void;
+}
+
+export interface ImageUploadFailedHandler extends EventHandler {
+  name: "IMAGE_UPLOAD_FAILED";
+  handler: (payload: { tempId: string; message: string }) => void;
+}
+
+export interface RequestImageHandler extends EventHandler {
+  name: "REQUEST_IMAGE";
+  handler: (payload: { imageNodeId: FigmaNodeId }) => void;
+}
+
+export interface ImageLoadedHandler extends EventHandler {
+  name: "IMAGE_LOADED";
+  handler: (payload: {
+    imageNodeId: FigmaNodeId;
+    bytes: Uint8Array;
+    mimeType: string;
+  }) => void;
+}
+
+export interface ImageNotFoundHandler extends EventHandler {
+  name: "IMAGE_NOT_FOUND";
+  handler: (payload: { imageNodeId: FigmaNodeId }) => void;
 }

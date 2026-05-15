@@ -26,6 +26,16 @@ const NAMESPACE = "goldmine";
 const INDEX_KEY = "index";
 const NODE_NOTES_KEY = "noteIds";
 
+// Image-asset markers — used to find the dedicated Goldmine Assets page
+// and identify the rectangles inside it that carry image fills.
+const ASSETS_PAGE_MARKER_KEY = "isAssetsPage";
+const ASSET_MARKER_KEY = "isAsset";
+const ASSET_FRAME_MARKER_KEY = "isAssetFrame";
+const ASSET_NOTE_KEY = "ownerNoteId";
+const ASSET_MIME_KEY = "mimeType";
+const ASSETS_PAGE_NAME = "Goldmine Assets (auto-generated)";
+const ASSET_FRAME_GAP = 40;
+
 const noteKey = (id: NoteId): string => `note:${id}`;
 
 // ---------- index ----------
@@ -127,6 +137,225 @@ export function refreshRelaunchHints(): void {
   }
 }
 
+// ---------- image assets ----------
+//
+// Images are stored as Rectangle nodes with an image fill, on a dedicated
+// `Goldmine Assets (auto-generated)` page. We tag the rectangle with the
+// owning note's id so we can tell orphans apart from live assets at
+// cleanup time. The page itself is identified by a sharedPluginData marker
+// so a user renaming it doesn't break our lookup.
+
+function findAssetsPage(): PageNode | null {
+  for (const page of figma.root.children) {
+    if (
+      page.type === "PAGE" &&
+      page.getSharedPluginData(NAMESPACE, ASSETS_PAGE_MARKER_KEY) === "true"
+    ) {
+      return page;
+    }
+  }
+  return null;
+}
+
+function getOrCreateAssetsPage(): PageNode {
+  const existing = findAssetsPage();
+  if (existing) return existing;
+  const page = figma.createPage();
+  page.name = ASSETS_PAGE_NAME;
+  page.setSharedPluginData(NAMESPACE, ASSETS_PAGE_MARKER_KEY, "true");
+  return page;
+}
+
+/** Create an image asset (Rectangle + image fill, wrapped in a Frame) and
+ *  return the inner rectangle's node id plus natural dimensions.
+ *
+ *  The wrapping frame is what an editor would interact with in the layers
+ *  panel — they can drag it, swap the fill, or resize it; we always read
+ *  bytes off the inner rectangle's image fill at display time, so changes
+ *  in Figma flow back to the note.
+ *
+ *  The new asset is unowned (no noteId stamp / generic frame name) — the
+ *  caller stamps and renames it via claimImageAsset() after the note is
+ *  saved (because we don't know the note's nugget number until then). */
+export async function createImageAsset(
+  bytes: Uint8Array,
+  mimeType: string,
+): Promise<{ imageNodeId: FigmaNodeId; width: number; height: number }> {
+  const page = getOrCreateAssetsPage();
+  const image = figma.createImage(bytes);
+  const size = await image.getSizeAsync();
+
+  const rect = figma.createRectangle();
+  rect.name = "image";
+  rect.resize(size.width, size.height);
+  rect.fills = [{ type: "IMAGE", imageHash: image.hash, scaleMode: "FILL" }];
+  rect.setSharedPluginData(NAMESPACE, ASSET_MARKER_KEY, "true");
+  rect.setSharedPluginData(NAMESPACE, ASSET_MIME_KEY, mimeType);
+  rect.x = 0;
+  rect.y = 0;
+  // Note the rectangle is NOT locked: an editor opening the frame should be
+  // able to edit the fill. The wrapping frame stays unlocked too.
+
+  const frame = figma.createFrame();
+  frame.name = "Goldmine asset (unsaved)";
+  frame.setSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY, "true");
+  frame.fills = [];
+  frame.clipsContent = false;
+  frame.resize(size.width, size.height);
+  frame.x = 0;
+  frame.y = nextAssetYPosition(page);
+  page.appendChild(frame);
+  frame.appendChild(rect);
+
+  return { imageNodeId: rect.id, width: size.width, height: size.height };
+}
+
+/** Load the bytes for an image asset. Returns null if the node is gone or
+ *  doesn't have an image fill we recognize. */
+export async function getImageAssetBytes(
+  imageNodeId: FigmaNodeId,
+): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+  const node = figma.getNodeById(imageNodeId);
+  if (!node || !("fills" in node)) return null;
+  const fills = (node as { fills: ReadonlyArray<Paint> }).fills;
+  for (const fill of fills) {
+    if (fill.type === "IMAGE" && fill.imageHash) {
+      const image = figma.getImageByHash(fill.imageHash);
+      if (!image) continue;
+      const bytes = await image.getBytesAsync();
+      const mimeType =
+        node.getSharedPluginData(NAMESPACE, ASSET_MIME_KEY) || "image/png";
+      return { bytes, mimeType };
+    }
+  }
+  return null;
+}
+
+/** Claim an image asset for a note: stamps both the inner rectangle and
+ *  the wrapping frame with the noteId, and renames the frame to
+ *  `Goldmine nugget {N}` so editors can find it by nugget number. */
+export function claimImageAsset(
+  imageNodeId: FigmaNodeId,
+  noteId: NoteId,
+  noteNumber: number,
+): void {
+  const node = figma.getNodeById(imageNodeId);
+  if (!node) return;
+  if (node.getSharedPluginData(NAMESPACE, ASSET_MARKER_KEY) !== "true") return;
+  node.setSharedPluginData(NAMESPACE, ASSET_NOTE_KEY, noteId);
+  const parent = node.parent;
+  if (
+    parent &&
+    parent.type === "FRAME" &&
+    parent.getSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY) === "true"
+  ) {
+    parent.setSharedPluginData(NAMESPACE, ASSET_NOTE_KEY, noteId);
+    parent.name = `Goldmine nugget ${noteNumber}`;
+  }
+}
+
+/** Delete an asset — removes its wrapping frame (which also removes the
+ *  inner rectangle). Falls back to removing just the rectangle for legacy
+ *  loose assets. Safe if the node is already gone. */
+export function removeImageAsset(imageNodeId: FigmaNodeId): void {
+  const node = figma.getNodeById(imageNodeId);
+  if (!node) return;
+  if (node.getSharedPluginData(NAMESPACE, ASSET_MARKER_KEY) !== "true") return;
+  const parent = node.parent;
+  if (
+    parent &&
+    parent.type === "FRAME" &&
+    parent.getSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY) === "true"
+  ) {
+    parent.remove();
+  } else {
+    node.remove();
+  }
+}
+
+/** Reconcile a note's image assets against an incoming new content list.
+ *  - Claims every image in the new content for the note (stamps owner +
+ *    renames the wrapping frame to use the nugget number).
+ *  - Removes any image that was on the note before but isn't anymore. */
+export function reconcileImageAssets(
+  noteId: NoteId,
+  noteNumber: number,
+  oldContent: NoteContent[],
+  newContent: NoteContent[],
+): void {
+  const newIds = new Set<FigmaNodeId>();
+  for (const block of newContent) {
+    if (block.type === "image") newIds.add(block.imageNodeId);
+  }
+  newIds.forEach((id) => {
+    claimImageAsset(id, noteId, noteNumber);
+  });
+  for (const block of oldContent) {
+    if (block.type === "image" && !newIds.has(block.imageNodeId)) {
+      removeImageAsset(block.imageNodeId);
+    }
+  }
+}
+
+/** Sweep the Goldmine Assets page for assets whose owner note doesn't
+ *  exist (note was deleted) or who never got owned (cancelled upload).
+ *  Handles both the new frame-wrapped layout and any legacy loose
+ *  rectangles. Runs once on plugin open. */
+export function cleanupOrphanedAssets(): void {
+  const page = findAssetsPage();
+  if (!page) return;
+  const known = new Set(readIndex().noteIds);
+  for (const child of [...page.children]) {
+    const isAsset = child.getSharedPluginData(NAMESPACE, ASSET_MARKER_KEY) === "true";
+    const isFrame =
+      child.getSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY) === "true";
+    if (!isAsset && !isFrame) continue;
+    const noteId = child.getSharedPluginData(NAMESPACE, ASSET_NOTE_KEY);
+    if (noteId === "" || !known.has(noteId)) {
+      child.remove();
+    }
+  }
+}
+
+/** One-time migration that wraps every legacy loose image rectangle on the
+ *  Goldmine Assets page in a frame (named after its owning note's nugget
+ *  number). Idempotent: rectangles already inside an asset frame are left
+ *  alone. */
+export function migrateLooseAssetsIntoFrames(): void {
+  const page = findAssetsPage();
+  if (!page) return;
+  // Snapshot first — we'll mutate page.children as we move rectangles.
+  const looseRects: SceneNode[] = [];
+  for (const child of page.children) {
+    if (child.type !== "RECTANGLE") continue;
+    if (child.getSharedPluginData(NAMESPACE, ASSET_MARKER_KEY) !== "true") continue;
+    looseRects.push(child);
+  }
+  for (const rect of looseRects) {
+    if (rect.type !== "RECTANGLE") continue;
+    const noteId = rect.getSharedPluginData(NAMESPACE, ASSET_NOTE_KEY);
+    const frame = figma.createFrame();
+    frame.name = "Goldmine asset (migrated)";
+    frame.setSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY, "true");
+    if (noteId !== "") frame.setSharedPluginData(NAMESPACE, ASSET_NOTE_KEY, noteId);
+    frame.fills = [];
+    frame.clipsContent = false;
+    frame.resize(rect.width, rect.height);
+    frame.x = 0;
+    frame.y = nextAssetYPosition(page);
+    page.appendChild(frame);
+    frame.appendChild(rect);
+    rect.x = 0;
+    rect.y = 0;
+    if (noteId !== "") {
+      const note = getNote(noteId);
+      if (note && note.noteNumber > 0) {
+        frame.name = `Goldmine nugget ${note.noteNumber}`;
+      }
+    }
+  }
+}
+
 // ---------- public API ----------
 
 /** Reads a note from storage and migrates the old single-attachment shape
@@ -146,8 +375,12 @@ export function getNote(id: NoteId): GoldmineNote | null {
     if (!Array.isArray(parsed.pageIds)) {
       parsed.pageIds = parsed.pageId ? [parsed.pageId] : [];
     }
-    // Defensive: drop the v1 fields so callers can't accidentally read stale
-    // single-value attachments.
+    // Note-number backfill placeholder. Real numbers are written to storage
+    // by assignMissingNoteNumbers() on plugin open; this default keeps the
+    // type sound for any reads that happen during that one-time pass.
+    if (typeof parsed.noteNumber !== "number" || parsed.noteNumber < 1) {
+      parsed.noteNumber = 0;
+    }
     delete parsed.attachedNodeId;
     delete parsed.pageId;
     return parsed as GoldmineNote;
@@ -205,6 +438,7 @@ export function createNote(input: CreateNoteInput, author: NoteAuthor): Goldmine
   const now = Date.now();
   const note: GoldmineNote = {
     id: generateNoteId(),
+    noteNumber: nextNoteNumber(),
     attachedNodeIds: uniqueAttached,
     pageIds: [...pageIds],
     content: input.content,
@@ -278,6 +512,13 @@ export function deleteNote(id: NoteId): void {
       updateNote(sibling.id, {
         connectedNoteIds: sibling.connectedNoteIds.filter((nid) => nid !== id),
       });
+    }
+  }
+
+  // Tear down any image assets owned by this note.
+  for (const block of existing.content) {
+    if (block.type === "image") {
+      removeImageAsset(block.imageNodeId);
     }
   }
 }
@@ -409,4 +650,59 @@ function generateNoteId(): NoteId {
   const rand = Math.random().toString(36).slice(2, 10);
   const time = Date.now().toString(36);
   return `n_${time}_${rand}`;
+}
+
+/** Walks every note on the index and returns 1 + the highest noteNumber
+ *  seen (or 1 if nobody has one yet). Used both for new-note creation and
+ *  for backfilling missing numbers on legacy data. */
+function nextNoteNumber(): number {
+  const index = readIndex();
+  let maxSeen = 0;
+  for (const id of index.noteIds) {
+    const note = getNote(id);
+    if (!note) continue;
+    if (note.noteNumber > maxSeen) maxSeen = note.noteNumber;
+  }
+  return maxSeen + 1;
+}
+
+/** One-time pass over the file: any note whose stored shape predates the
+ *  noteNumber field (or has 0 as a placeholder) gets a real number assigned
+ *  in index order — which is creation order — preserving the visual sense
+ *  of "older notes get smaller numbers". */
+export function assignMissingNoteNumbers(): void {
+  const index = readIndex();
+  let maxSeen = 0;
+  const pending: NoteId[] = [];
+  for (const id of index.noteIds) {
+    const note = getNote(id);
+    if (!note) continue;
+    if (note.noteNumber > 0) {
+      if (note.noteNumber > maxSeen) maxSeen = note.noteNumber;
+    } else {
+      pending.push(id);
+    }
+  }
+  for (const id of pending) {
+    const note = getNote(id);
+    if (!note) continue;
+    maxSeen += 1;
+    note.noteNumber = maxSeen;
+    writeNote(note);
+  }
+}
+
+/** Bottommost asset on the page + a 20px gap, or 0 if the page is empty.
+ *  Used to append new asset frames in a tidy vertical stack. */
+function nextAssetYPosition(page: PageNode): number {
+  let maxBottom = -Infinity;
+  for (const child of page.children) {
+    const isAssetChild =
+      child.getSharedPluginData(NAMESPACE, ASSET_MARKER_KEY) === "true" ||
+      child.getSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY) === "true";
+    if (!isAssetChild) continue;
+    const bottom = child.y + child.height;
+    if (bottom > maxBottom) maxBottom = bottom;
+  }
+  return maxBottom === -Infinity ? 0 : maxBottom + ASSET_FRAME_GAP;
 }

@@ -17,6 +17,11 @@ export type FigmaUserId = string;
  *  migrates the old shape on read, so existing files don't lose data. */
 export interface GoldmineNote {
   id: NoteId;
+  /** Stable, file-scoped sequence number for human reference. Assigned at
+   *  creation, never reused, never changed. Gaps are allowed (deleting
+   *  nugget 3 does not renumber the rest). Existing notes without a number
+   *  get one backfilled on plugin open in their original creation order. */
+  noteNumber: number;
   /** Elements this note is anchored to. Length >= 1. */
   attachedNodeIds: FigmaNodeId[];
   /** Cached set of unique pages those attached nodes live on. Re-stamped on
@@ -70,11 +75,25 @@ export interface UrlContent {
 }
 
 /** Image stored as an actual image fill on a hidden page in the Figma file.
- *  We just keep the node ID; the bytes live in Figma's native asset storage. */
+ *  We just keep the node ID; the bytes live in Figma's native asset storage.
+ *  Non-destructive edits (rotation, crop) live as metadata here — display
+ *  code applies them via canvas at render time. */
 export interface ImageContent {
   type: "image";
   imageNodeId: FigmaNodeId;
   alt?: string;
+  /** Clockwise rotation applied to the source, in degrees. Default 0. */
+  rotation?: 0 | 90 | 180 | 270;
+  /** Crop rectangle in pixels of the rotated source image (i.e. apply
+   *  rotation first, then crop). */
+  crop?: ImageCropRect;
+}
+
+export interface ImageCropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** Link to another Figma node — same file or cross-file. */

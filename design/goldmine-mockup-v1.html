@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Goldmine — design exploration v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FBF8F3;
+    --cream-deep: #F4EFE5;
+    --ink: #2E2620;
+    --ink-soft: #5F5648;
+    --muted: #9A8E7E;
+    --whisper: #B5A797;
+    --line: #EDE6DB;
+    --paper: #FFFFFF;
+    --peach: #FFD6A8;
+    --peach-edge: #E0966C;
+    --peach-ink: #6B3B14;
+    --butter: #FFE9A3;
+    --butter-edge: #E8C76A;
+    --butter-ink: #6B4A0E;
+    --sage: #C8E2C0;
+    --sage-edge: #7FB373;
+    --sage-ink: #2D5325;
+    --sky: #BFD8F0;
+    --sky-edge: #6F9CC9;
+    --sky-ink: #1F4670;
+    --lilac: #D9CCF0;
+    --lilac-edge: #9D85C7;
+    --lilac-ink: #4A2F7A;
+    --danger: #C8584A;
+    --danger-soft: #FBE4E0;
+    --shadow-sm: 0 1px 2px rgba(80,60,30,0.04), 0 2px 6px rgba(80,60,30,0.04);
+    --shadow-md: 0 1px 2px rgba(80,60,30,0.04), 0 4px 12px rgba(80,60,30,0.05);
+    --shadow-lg: 0 4px 8px rgba(80,60,30,0.05), 0 12px 28px rgba(80,60,30,0.08);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-pill: 999px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--cream-deep);
+    color: var(--ink);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 64px 40px 120px;
+  }
+
+  /* ============ PAGE HEADER ============ */
+  .page-head {
+    margin-bottom: 56px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .page-title {
+    font-size: 40px;
+    font-weight: 500;
+    letter-spacing: -0.8px;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .page-title-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--butter);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 1px var(--butter-edge);
+  }
+  .page-sub {
+    color: var(--ink-soft);
+    font-size: 16px;
+    max-width: 640px;
+    margin: 0;
+  }
+  .direction-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 6px 14px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .direction-pill .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--peach);
+  }
+
+  /* ============ SECTION HEADINGS ============ */
+  section { margin-bottom: 72px; }
+  .section-head { margin-bottom: 28px; }
+  .section-num {
+    font-family: 'DM Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
+  .section-title {
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    margin: 4px 0 8px;
+  }
+  .section-blurb {
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* ============ MOCKUP CANVAS ============ */
+  .mock-canvas {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    padding: 40px;
+  }
+  .row {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .col-anno {
+    flex: 0 0 380px;
+  }
+  .anno {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .anno b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  /* ============ PLUGIN WINDOW SHELL ============ */
+  .plugin {
+    width: 380px;
+    background: var(--cream);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .plugin-chrome {
+    height: 32px;
+    background: linear-gradient(180deg, #F5F0E5, #ECE5D7);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .plugin-chrome .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #D6CCBC;
+  }
+  .plugin-chrome .title {
+    margin-left: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+  }
+  .plugin-body { padding: 16px 16px 20px; }
+
+  /* ============ HEADER ============ */
+  .gm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .gm-brand {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gm-brand-bullet {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--butter);
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--butter-edge);
+  }
+  .gm-count {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 13px;
+  }
+  .pill-btn {
+    font-size: 11.5px;
+    padding: 5px 11px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .pill-btn .ico { font-size: 13px; line-height: 1; }
+
+  /* ============ SECTION LABELS INSIDE PLUGIN ============ */
+  .panel-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 14px 0 2px;
+  }
+  .panel-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* ============ COMPOSER ============ */
+  .composer {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .composer-input {
+    font-size: 13px;
+    color: var(--whisper);
+    min-height: 42px;
+    line-height: 1.55;
+  }
+  .composer-input.filled { color: var(--ink); }
+  .composer-tools {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .ghost-pill {
+    font-size: 11.5px;
+    padding: 5px 11px;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    color: var(--ink-soft);
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .ghost-pill .ico { font-size: 12px; }
+
+  .primary-btn {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px 14px;
+    background: var(--ink);
+    color: var(--cream);
+    border: none;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+  }
+  .primary-btn.disabled {
+    background: var(--cream-deep);
+    color: var(--muted);
+    box-shadow: none;
+  }
+
+  /* ============ PINS ============ */
+  .pin {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--butter);
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--butter-edge), inset 0 1px 0 rgba(255,255,255,0.7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--butter-ink);
+    flex: 0 0 32px;
+  }
+  .pin.peach { background: var(--peach); box-shadow: 0 0 0 1px var(--peach-edge), inset 0 1px 0 rgba(255,255,255,0.7); color: var(--peach-ink); }
+  .pin.sage { background: var(--sage); box-shadow: 0 0 0 1px var(--sage-edge), inset 0 1px 0 rgba(255,255,255,0.7); color: var(--sage-ink); }
+  .pin.sky { background: var(--sky); box-shadow: 0 0 0 1px var(--sky-edge), inset 0 1px 0 rgba(255,255,255,0.7); color: var(--sky-ink); }
+  .pin.lilac { background: var(--lilac); box-shadow: 0 0 0 1px var(--lilac-edge), inset 0 1px 0 rgba(255,255,255,0.7); color: var(--lilac-ink); }
+
+  /* ============ NOTE ROW ============ */
+  .note-row {
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+  .note-row.active {
+    border-color: var(--butter-edge);
+    box-shadow: 0 0 0 2px var(--butter), var(--shadow-md);
+  }
+  .note-row .row-head { display: flex; gap: 10px; align-items: flex-start; }
+  .note-body { flex: 1; min-width: 0; }
+  .note-text {
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .chips { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 9px;
+    background: var(--peach);
+    color: var(--peach-ink);
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+  }
+  .chip .ico { font-size: 11px; }
+  .chip.note-link {
+    background: var(--lilac);
+    color: var(--lilac-ink);
+  }
+  .note-thumb-row { display: flex; gap: 6px; margin-top: 10px; }
+  .note-thumb {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--peach), var(--butter));
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
+    flex: 0 0 72px;
+    position: relative;
+    overflow: hidden;
+  }
+  .note-thumb.sage { background: linear-gradient(135deg, var(--sage), var(--sky)); }
+  .note-thumb-ico {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    font-size: 11px;
+    color: rgba(0,0,0,0.4);
+  }
+  .note-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .meta-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .avatar {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--peach);
+    border: 1px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--peach-edge);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--peach-ink);
+  }
+  .avatar.sky { background: var(--sky); box-shadow: 0 0 0 1px var(--sky-edge); color: var(--sky-ink); }
+  .avatar.sage { background: var(--sage); box-shadow: 0 0 0 1px var(--sage-edge); color: var(--sage-ink); }
+  .meta-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--whisper); }
+
+  .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .action-btn {
+    font-size: 11.5px;
+    padding: 5px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    color: var(--ink-soft);
+    background: var(--cream);
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .action-btn.danger {
+    color: var(--danger);
+    border-color: var(--danger-soft);
+  }
+  .action-btn.copied {
+    background: var(--sage);
+    color: var(--sage-ink);
+    border-color: var(--sage-edge);
+  }
+
+  /* ============ DELETE CONFIRM STRIP ============ */
+  .confirm-strip {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--danger-soft);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--danger);
+    flex-wrap: wrap;
+  }
+  .confirm-strip strong { font-weight: 500; }
+  .confirm-strip .spacer { flex: 1; }
+
+  /* ============ ATTACHMENTS PANEL ============ */
+  .attach-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--line);
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .attach-row .name { color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+  .attach-row .tiny-icon { font-size: 13px; color: var(--muted); }
+
+  /* ============ EMPTY STATES ============ */
+  .empty {
+    text-align: center;
+    padding: 28px 16px 12px;
+  }
+  .empty-illu {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, var(--butter), var(--peach));
+    border: 3px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--butter-edge), var(--shadow-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .empty-illu svg { width: 48px; height: 48px; color: var(--butter-ink); }
+  .empty-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 0 0 4px;
+  }
+  .empty-text {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0;
+    line-height: 1.55;
+  }
+  .empty-cta {
+    margin-top: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-pill);
+    padding: 6px 12px;
+  }
+
+  /* ============ ONBOARDING ============ */
+  .onboard {
+    text-align: center;
+    padding: 24px 18px;
+  }
+  .onboard-progress {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .progress-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+  .progress-dot.active { background: var(--butter-edge); }
+  .onboard-title {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 16px 0 6px;
+  }
+  .onboard-body {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0 0 20px;
+    max-width: 280px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+  }
+  .onboard-hero {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .onboard-hero .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px dashed var(--butter-edge);
+    opacity: 0.4;
+  }
+  .onboard-hero .ring.r2 { inset: 12px; opacity: 0.3; }
+  .onboard-hero .ring.r3 { inset: 24px; opacity: 0.2; }
+  .onboard-hero .core {
+    position: absolute;
+    inset: 32px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--butter), var(--peach));
+    border: 3px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--butter-edge), var(--shadow-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--butter-ink);
+    font-family: 'DM Sans';
+  }
+  .onboard-step-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+
+  /* ============ CANVAS PIN SECTION ============ */
+  .canvas-stage {
+    background: #FAFAFA;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,0.08) 1px, transparent 0);
+    background-size: 24px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    padding: 48px 32px;
+    position: relative;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 64px;
+    flex-wrap: wrap;
+  }
+  .canvas-pin-set {
+    text-align: center;
+  }
+  .canvas-pin-set .label {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    font-weight: 500;
+  }
+  .frame-stub {
+    width: 200px;
+    height: 120px;
+    background: var(--paper);
+    border: 1.5px solid #C2BAA8;
+    border-radius: 4px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+  }
+  .frame-stub .frame-label {
+    position: absolute;
+    top: -18px;
+    left: 0;
+    font-size: 10px;
+    color: #4A90E2;
+    font-family: 'DM Mono', monospace;
+  }
+  /* large canvas pins */
+  .big-pin {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--butter);
+    border: 3px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--butter-edge), 0 2px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--butter-ink);
+    position: absolute;
+    top: -20px;
+    right: -20px;
+  }
+  .big-pin.hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 1px var(--butter-edge), 0 0 0 6px rgba(255,233,163,0.45), 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .big-pin.selected {
+    box-shadow: 0 0 0 1px var(--butter-edge), 0 0 0 4px var(--ink), 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .big-pin.peach { background: var(--peach); box-shadow: 0 0 0 1px var(--peach-edge), 0 2px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6); color: var(--peach-ink); }
+  .big-pin.sage { background: var(--sage); box-shadow: 0 0 0 1px var(--sage-edge), 0 2px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6); color: var(--sage-ink); }
+  .big-pin.sky { background: var(--sky); box-shadow: 0 0 0 1px var(--sky-edge), 0 2px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6); color: var(--sky-ink); }
+  .big-pin.lilac { background: var(--lilac); box-shadow: 0 0 0 1px var(--lilac-edge), 0 2px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6); color: var(--lilac-ink); }
+
+  /* linked pair */
+  .linked-pair {
+    position: relative;
+    width: 220px;
+    height: 120px;
+  }
+  .linked-pair svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .linked-pair .big-pin { position: absolute; top: 8px; }
+  .linked-pair .big-pin.a { left: 4px; }
+  .linked-pair .big-pin.b { right: 4px; top: 64px; }
+
+  /* color palette swatches */
+  .swatches {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+  .swatch {
+    text-align: center;
+  }
+  .swatch .label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ============ LIGHTBOX ============ */
+  .lightbox-shell {
+    width: 900px;
+    max-width: 100%;
+    height: 540px;
+    background: rgba(46, 38, 32, 0.96);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    position: relative;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--line);
+  }
+  .lightbox-img {
+    position: absolute;
+    inset: 32px;
+    background: linear-gradient(135deg, var(--peach), var(--butter), var(--sage));
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0,0,0,0.3);
+    font-size: 14px;
+  }
+  .lightbox-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 6px 14px;
+    background: var(--cream);
+    color: var(--ink);
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--cream);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* ============ IMAGE EDITOR ============ */
+  .editor-shell {
+    width: 900px;
+    max-width: 100%;
+    height: 540px;
+    background: rgba(46, 38, 32, 0.96);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+  }
+  .editor-toolbar {
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .editor-btn {
+    padding: 7px 14px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: var(--cream);
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .editor-btn.primary {
+    background: var(--butter);
+    color: var(--butter-ink);
+    border-color: var(--butter-edge);
+  }
+  .editor-status {
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    margin-left: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .editor-spacer { flex: 1; }
+  .editor-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    position: relative;
+  }
+  .editor-img {
+    width: 460px;
+    height: 320px;
+    background: linear-gradient(135deg, var(--peach), var(--butter), var(--sage));
+    border-radius: var(--radius-sm);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0,0,0,0.3);
+  }
+  .crop-overlay {
+    position: absolute;
+    top: 30%;
+    left: 25%;
+    width: 50%;
+    height: 50%;
+    border: 1.5px dashed var(--paper);
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.55);
+    box-sizing: border-box;
+  }
+  .crop-handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: var(--butter);
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+  }
+  .crop-handle.tl { top: -5px; left: -5px; }
+  .crop-handle.tr { top: -5px; right: -5px; }
+  .crop-handle.bl { bottom: -5px; left: -5px; }
+  .crop-handle.br { bottom: -5px; right: -5px; }
+
+  /* ============ ERROR STATE ============ */
+  .error-banner {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--danger-soft);
+    border: 1px solid #F0C3BC;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--danger);
+  }
+  .error-banner .x-circle {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: var(--paper);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex: 0 0 18px;
+    font-weight: 500;
+  }
+
+  /* utility */
+  .pin-emoji-stand-in {
+    font-size: 0;
+    line-height: 0;
+  }
+  .pickaxe-svg {
+    width: 44px;
+    height: 44px;
+    color: var(--butter-ink);
+  }
+  .hand-svg {
+    width: 44px;
+    height: 44px;
+    color: var(--butter-ink);
+  }
+
+  /* footer */
+  .footer {
+    margin-top: 80px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-head">
+    <div class="eyebrow">design exploration · v1</div>
+    <h1 class="page-title">
+      <span class="page-title-dot"></span>
+      Goldmine
+    </h1>
+    <p class="page-sub">A visual exploration of the plugin's panel, canvas pins, lightbox, image editor, and onboarding — rendered in the Notion-soft playful direction. Cream surfaces, pastel pins, generous spacing, copy that talks like a teammate.</p>
+    <span class="direction-pill"><span class="dot"></span>Direction: Notion-soft playful</span>
+  </header>
+
+  <!-- ============ SECTION 1: MAIN PANEL — THREE STATES ============ -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">01 / MAIN PANEL</div>
+      <h2 class="section-title">The three primary states</h2>
+      <p class="section-blurb">Left to right: the panel before a selection is made (empty target), the moment after picking an element (composer surfaces), and the steady-state view with notes attached to the current selection. Same shell, three flows.</p>
+    </div>
+
+    <div class="mock-canvas">
+      <div class="row">
+
+        <!-- STATE A: NOTHING SELECTED -->
+        <div>
+          <div class="plugin">
+            <div class="plugin-chrome">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="title">Goldmine</span>
+            </div>
+            <div class="plugin-body">
+              <div class="gm-head">
+                <div class="gm-brand">
+                  <span class="gm-brand-bullet"></span>
+                  Goldmine
+                  <span class="gm-count">· 12 nuggets</span>
+                </div>
+                <button class="pill-btn"><span class="ico">◉</span> Pins on</button>
+              </div>
+
+              <div class="empty">
+                <div class="empty-illu">
+                  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 36L26 22M26 22L34 14L40 20L32 28M26 22L32 28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="14" cy="34" r="3" fill="currentColor" opacity="0.4"/>
+                  </svg>
+                </div>
+                <p class="empty-title">Pick something to leave a nugget</p>
+                <p class="empty-text">Select any frame, group, or layer on the canvas and a composer will pop up here.</p>
+                <span class="empty-cta">↑ select on canvas to begin</span>
+              </div>
+
+              <div class="panel-label" style="margin-top: 32px;">Everything else on this page</div>
+              <div class="panel-sub">12 nuggets attached to other elements</div>
+
+              <div class="note-row">
+                <div class="row-head">
+                  <div class="pin">2</div>
+                  <div class="note-body">
+                    <div class="note-text">Padding here was bumped to 24px after Tuesday's review.</div>
+                    <div class="note-meta">
+                      <span class="meta-author"><span class="avatar">M</span>Maya</span>
+                      <span class="meta-dot"></span>
+                      <span>1d ago</span>
+                      <span class="meta-dot"></span>
+                      <span>on Profile / Header</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="note-row">
+                <div class="row-head">
+                  <div class="pin sage">3</div>
+                  <div class="note-body">
+                    <div class="note-text">Old hero variant — keep until Q3 ships.</div>
+                    <div class="note-thumb-row">
+                      <div class="note-thumb"></div>
+                    </div>
+                    <div class="note-meta">
+                      <span class="meta-author"><span class="avatar sage">J</span>Jordan</span>
+                      <span class="meta-dot"></span>
+                      <span>3d ago</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>A · idle.</b> No selection. The composer is swapped for a warm empty state that's also instructional. Below it, every nugget on the page is still browsable — Goldmine is useful before you click anything.</div>
+        </div>
+
+        <!-- STATE B: COMPOSING -->
+        <div>
+          <div class="plugin">
+            <div class="plugin-chrome">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="title">Goldmine</span>
+            </div>
+            <div class="plugin-body">
+              <div class="gm-head">
+                <div class="gm-brand">
+                  <span class="gm-brand-bullet"></span>
+                  Goldmine
+                  <span class="gm-count">· 12 nuggets</span>
+                </div>
+                <button class="pill-btn"><span class="ico">◉</span> Pins on</button>
+              </div>
+
+              <div class="panel-label">What you've picked</div>
+              <div class="panel-sub">Checkout / primary CTA · Frame</div>
+
+              <div class="composer">
+                <div class="composer-input filled">Spec'd this button to 44px tall so it clears the iOS thumb-zone — confirmed with Priya on Tues. Don't shrink this.</div>
+                <div class="chips" style="margin-top: 8px;">
+                  <span class="chip"><span class="ico">↗</span>linear.app/ENG-1284</span>
+                </div>
+                <div class="composer-tools">
+                  <button class="ghost-pill"><span class="ico">+</span> Add link</button>
+                  <button class="ghost-pill"><span class="ico">+</span> Add image</button>
+                </div>
+              </div>
+              <button class="primary-btn">Drop a nugget</button>
+
+              <div class="panel-label" style="margin-top: 24px;">Everything else on this page</div>
+              <div class="panel-sub">12 nuggets attached to other elements</div>
+
+              <div class="note-row">
+                <div class="row-head">
+                  <div class="pin peach">5</div>
+                  <div class="note-body">
+                    <div class="note-text">This card spec is final. Don't replace.</div>
+                    <div class="note-meta">
+                      <span class="meta-author"><span class="avatar">M</span>Maya</span>
+                      <span class="meta-dot"></span>
+                      <span>4h ago</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>B · composing.</b> An element is selected; the composer activates with realistic content. The primary action says <em>"Drop a nugget"</em> — verb-first, on-brand, more memorable than "Add note." Pin colors are user-chosen tags so this composer would auto-color its preview pin.</div>
+        </div>
+
+        <!-- STATE C: NOTES ON SELECTION -->
+        <div>
+          <div class="plugin">
+            <div class="plugin-chrome">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="title">Goldmine</span>
+            </div>
+            <div class="plugin-body">
+              <div class="gm-head">
+                <div class="gm-brand">
+                  <span class="gm-brand-bullet"></span>
+                  Goldmine
+                  <span class="gm-count">· 12 nuggets</span>
+                </div>
+                <button class="pill-btn"><span class="ico">◉</span> Pins on</button>
+              </div>
+
+              <div class="panel-label">What you've picked</div>
+              <div class="panel-sub">Checkout / primary CTA · 2 nuggets here</div>
+
+              <div class="composer">
+                <div class="composer-input">Leave another note for this one…</div>
+                <div class="composer-tools">
+                  <button class="ghost-pill"><span class="ico">+</span> Add link</button>
+                  <button class="ghost-pill"><span class="ico">+</span> Add image</button>
+                </div>
+              </div>
+              <button class="primary-btn disabled">Drop a nugget</button>
+
+              <div class="note-row active">
+                <div class="row-head">
+                  <div class="pin">7</div>
+                  <div class="note-body">
+                    <div class="note-text">Spec'd this button to 44px tall so it clears the iOS thumb-zone. Confirmed with Priya on Tuesday.</div>
+                    <div class="chips">
+                      <span class="chip"><span class="ico">↗</span>ENG-1284</span>
+                    </div>
+                    <div class="note-meta">
+                      <span class="meta-author"><span class="avatar">M</span>Maya</span>
+                      <span class="meta-dot"></span>
+                      <span>2h ago</span>
+                      <span class="meta-dot"></span>
+                      <span>1 element</span>
+                    </div>
+                    <div class="actions">
+                      <button class="action-btn">Edit</button>
+                      <button class="action-btn">Jump</button>
+                      <button class="action-btn">Attachments</button>
+                      <button class="action-btn copied">✓ Copied</button>
+                      <button class="action-btn danger">Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="note-row">
+                <div class="row-head">
+                  <div class="pin lilac">11</div>
+                  <div class="note-body">
+                    <div class="note-text">Cross-reference for the legal review of the price strikethrough.</div>
+                    <div class="chips">
+                      <span class="chip note-link"><span class="ico">⌘</span>Nugget 04</span>
+                    </div>
+                    <div class="note-meta">
+                      <span class="meta-author"><span class="avatar sky">P</span>Priya</span>
+                      <span class="meta-dot"></span>
+                      <span>yesterday</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>C · steady state.</b> Notes attached to the current selection bubble to the top with a soft butter halo. Action chips replace utilitarian buttons. The "Copied" state is a brief sage-green sticker so confirmation reads at a glance.</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2: NOTE-ROW VARIANTS ============ -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">02 / NOTE ROW STATES</div>
+      <h2 class="section-title">A note in every mood</h2>
+      <p class="section-blurb">Same card, four jobs: reading, editing, confirming a destructive action, and managing attachments. Each transition keeps spatial continuity — the pin never moves — so the user always knows which nugget they're working on.</p>
+    </div>
+
+    <div class="mock-canvas">
+      <div class="row">
+
+        <!-- EDITING -->
+        <div style="width: 380px;">
+          <div class="note-row" style="border-color: var(--butter-edge); box-shadow: 0 0 0 2px var(--butter), var(--shadow-md);">
+            <div class="row-head">
+              <div class="pin">7</div>
+              <div class="note-body">
+                <div style="background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px; font-size: 13px; color: var(--ink); line-height: 1.55;">Spec'd this button to 44px tall so it clears the iOS thumb-zone. Confirmed with Priya on Tuesday.|</div>
+                <div class="chips" style="margin-top: 8px;">
+                  <span class="chip"><span class="ico">↗</span>ENG-1284</span>
+                </div>
+                <div style="display: flex; gap: 6px; margin-top: 10px;">
+                  <button class="ghost-pill"><span class="ico">+</span> Add link</button>
+                  <button class="ghost-pill"><span class="ico">+</span> Add image</button>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 12px;">
+                  <button class="primary-btn" style="margin: 0; padding: 8px 18px; width: auto;">Save changes</button>
+                  <button class="action-btn" style="padding: 8px 14px;">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>Editing.</b> The note-text becomes an inline textarea, the action row collapses to Save / Cancel. The active butter halo signals which nugget is being edited at a glance.</div>
+        </div>
+
+        <!-- CONFIRMING DELETE -->
+        <div style="width: 380px;">
+          <div class="note-row">
+            <div class="row-head">
+              <div class="pin peach">7</div>
+              <div class="note-body">
+                <div class="note-text">Spec'd this button to 44px tall so it clears the iOS thumb-zone. Confirmed with Priya on Tuesday.</div>
+                <div class="confirm-strip">
+                  <strong>Delete nugget 7?</strong>
+                  <span style="color: var(--ink-soft);">This can't be undone.</span>
+                  <span class="spacer"></span>
+                  <button class="action-btn danger" style="background: var(--danger); color: var(--cream); border-color: var(--danger);">Delete</button>
+                  <button class="action-btn">Keep</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>Confirming delete.</b> An inline danger strip instead of a modal — modals feel heavy in a 380px panel. Copy is honest ("This can't be undone") and the affirmative action keeps the negative meaning ("Keep" not "Cancel").</div>
+        </div>
+
+        <!-- MANAGING ATTACHMENTS -->
+        <div style="width: 380px;">
+          <div class="note-row" style="border-color: var(--sky-edge); box-shadow: 0 0 0 2px var(--sky), var(--shadow-md);">
+            <div class="row-head">
+              <div class="pin sky">7</div>
+              <div class="note-body">
+                <div class="note-text">Spec'd this button to 44px tall so it clears the iOS thumb-zone…</div>
+                <div style="margin-top: 12px;">
+                  <div style="font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 500;">Attached to</div>
+                  <div class="attach-row">
+                    <span class="name"><span class="tiny-icon">▭</span>Checkout / primary CTA</span>
+                    <div style="display: flex; gap: 4px;">
+                      <button class="action-btn">Jump</button>
+                      <button class="action-btn danger">Remove</button>
+                    </div>
+                  </div>
+                  <div class="attach-row">
+                    <span class="name"><span class="tiny-icon">▭</span>Mobile checkout / button</span>
+                    <div style="display: flex; gap: 4px;">
+                      <button class="action-btn">Jump</button>
+                      <button class="action-btn danger">Remove</button>
+                    </div>
+                  </div>
+                </div>
+                <div style="margin-top: 10px; padding: 10px; background: var(--sky); border-radius: var(--radius-md); display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sky-ink); flex-wrap: wrap;">
+                  <strong style="font-weight: 500;">2 more selected on canvas.</strong>
+                  <span class="spacer"></span>
+                  <button class="action-btn" style="background: var(--sky-ink); color: var(--paper); border-color: var(--sky-ink);">Attach both</button>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 10px;">
+                  <button class="action-btn">Done</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>Managing attachments.</b> The active halo recolors to the note's tag so the affordance becomes part of the system. Live canvas selection is surfaced as a one-click "Attach both" prompt — no need to drag-and-drop.</div>
+        </div>
+
+      </div>
+
+      <!-- ERROR BANNER -->
+      <div class="row" style="margin-top: 32px;">
+        <div style="width: 100%; max-width: 540px;">
+          <div class="error-banner">
+            <span class="x-circle">!</span>
+            <div>
+              <strong style="font-weight: 500; display: block; margin-bottom: 2px;">Couldn't upload that image</strong>
+              <span style="color: var(--ink-soft);">It's 12.4 MB — Goldmine caps at 10 MB. Try compressing it, or splitting it into two notes.</span>
+            </div>
+          </div>
+          <div class="anno"><b>Error.</b> Banners are friendly and specific. Goldmine never says "An error occurred" — it always names the cause and offers the next move.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3: CANVAS PIN ============ -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">03 / CANVAS PIN</div>
+      <h2 class="section-title">The on-canvas nugget</h2>
+      <p class="section-blurb">A 40px circle that lives next to its attached element. Soft pastel fill, 3px white halo, 1px tag-colored edge, subtle drop shadow so it feels lifted off the canvas. The number uses tabular figures so multi-digit pins stay aligned.</p>
+    </div>
+
+    <div class="mock-canvas">
+
+      <!-- pin states -->
+      <div class="canvas-stage">
+
+        <div class="canvas-pin-set">
+          <div style="position: relative; display: inline-block;">
+            <div class="frame-stub">
+              <div class="frame-label">Checkout / CTA</div>
+            </div>
+            <div class="big-pin">7</div>
+          </div>
+          <div class="label">Default</div>
+        </div>
+
+        <div class="canvas-pin-set">
+          <div style="position: relative; display: inline-block;">
+            <div class="frame-stub">
+              <div class="frame-label">Checkout / CTA</div>
+            </div>
+            <div class="big-pin hover">7</div>
+          </div>
+          <div class="label">Hover · soft halo, 1.08× scale</div>
+        </div>
+
+        <div class="canvas-pin-set">
+          <div style="position: relative; display: inline-block;">
+            <div class="frame-stub">
+              <div class="frame-label">Checkout / CTA</div>
+            </div>
+            <div class="big-pin selected">7</div>
+          </div>
+          <div class="label">Selected · ink ring</div>
+        </div>
+
+      </div>
+
+      <!-- color palette swatches -->
+      <h3 style="margin: 40px 0 4px; font-size: 16px; font-weight: 500;">Five tag colors</h3>
+      <p style="color: var(--ink-soft); font-size: 13px; max-width: 560px; margin: 0 0 20px;">Each nugget can be tagged a color. Pins, chips, and the panel halo all pick up that tag — so a user with seven notes on a frame can scan by hue instead of reading.</p>
+      <div class="swatches" style="justify-content: flex-start; gap: 32px;">
+        <div class="swatch">
+          <span class="big-pin" style="position: static; display: inline-flex;">1</span>
+          <div class="label">Butter (default)</div>
+        </div>
+        <div class="swatch">
+          <span class="big-pin peach" style="position: static; display: inline-flex;">2</span>
+          <div class="label">Peach</div>
+        </div>
+        <div class="swatch">
+          <span class="big-pin sage" style="position: static; display: inline-flex;">3</span>
+          <div class="label">Sage</div>
+        </div>
+        <div class="swatch">
+          <span class="big-pin sky" style="position: static; display: inline-flex;">4</span>
+          <div class="label">Sky</div>
+        </div>
+        <div class="swatch">
+          <span class="big-pin lilac" style="position: static; display: inline-flex;">5</span>
+          <div class="label">Lilac</div>
+        </div>
+      </div>
+
+      <!-- linked pair preview -->
+      <h3 style="margin: 48px 0 4px; font-size: 16px; font-weight: 500;">Linked pair (roadmap)</h3>
+      <p style="color: var(--ink-soft); font-size: 13px; max-width: 560px; margin: 0 0 20px;">When a nugget links to another, a soft curved hairline runs between their pins — picks up the source's tag color, animates in over 400ms with a stroke-dasharray draw.</p>
+      <div style="background: #FAFAFA; background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.08) 1px, transparent 0); background-size: 24px 24px; border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 48px; display: flex; justify-content: center;">
+        <div class="linked-pair">
+          <svg viewBox="0 0 220 120" fill="none">
+            <path d="M 40 30 Q 110 -10, 180 90" stroke="#E8C76A" stroke-width="2" stroke-dasharray="0" fill="none" stroke-linecap="round"/>
+            <circle cx="40" cy="30" r="3" fill="#E8C76A"/>
+            <circle cx="180" cy="90" r="3" fill="#E8C76A"/>
+          </svg>
+          <div class="big-pin a" style="position: absolute; left: 20px; top: 10px;">4</div>
+          <div class="big-pin lilac b" style="position: absolute; right: 20px; top: 70px;">11</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4: LIGHTBOX & EDITOR ============ -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">04 / LIGHTBOX + IMAGE EDITOR</div>
+      <h2 class="section-title">Fullscreen moments</h2>
+      <p class="section-blurb">When an image goes fullscreen (~900×700) the warm ink background takes over. Toolbars are floating pill clusters, controls are friendly, and the dominant CTA picks up the butter palette so it feels like part of Goldmine, not a generic image viewer.</p>
+    </div>
+
+    <div class="mock-canvas">
+
+      <div style="margin-bottom: 16px; font-size: 13px; color: var(--ink-soft); font-weight: 500;">Lightbox · viewing full size</div>
+      <div class="lightbox-shell">
+        <div class="lightbox-img">[ image fills viewport ]</div>
+        <div class="lightbox-badge">Click image to zoom in</div>
+        <button class="lightbox-close">×</button>
+      </div>
+      <div class="anno" style="max-width: 640px;"><b>Lightbox.</b> Background is warm ink (var(--ink) at 96% opacity) instead of pure black — keeps the cream-and-honey palette continuous when the lightbox opens. The hint badge says what clicking does, which removes a small moment of uncertainty for first-time users.</div>
+
+      <div style="margin: 40px 0 16px; font-size: 13px; color: var(--ink-soft); font-weight: 500;">Image editor · crop + rotate</div>
+      <div class="editor-shell">
+        <div class="editor-toolbar">
+          <button class="editor-btn"><span>↺</span> Rotate left</button>
+          <button class="editor-btn"><span>↻</span> Rotate right</button>
+          <button class="editor-btn">Reset crop</button>
+          <span class="editor-status">rotation 0° · crop 230 × 160</span>
+          <span class="editor-spacer"></span>
+          <button class="editor-btn">Cancel</button>
+          <button class="editor-btn primary">Looks good</button>
+        </div>
+        <div class="editor-stage">
+          <div class="editor-img">
+            [ source image ]
+            <div class="crop-overlay">
+              <div class="crop-handle tl"></div>
+              <div class="crop-handle tr"></div>
+              <div class="crop-handle bl"></div>
+              <div class="crop-handle br"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="anno" style="max-width: 640px;"><b>Image editor.</b> Buttons become pills. The primary action is the butter-yellow "Looks good" (sentence case, present tense, on-brand) instead of generic "Done". The crop overlay gets four visible corner handles so users know they can resize after drawing — a small win in discoverability.</div>
+
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5: ONBOARDING ============ -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">05 / ONBOARDING</div>
+      <h2 class="section-title">First five seconds</h2>
+      <p class="section-blurb">A three-step intro that takes 8 seconds, max. Each step uses a single hero illustration, a one-line title, two sentences of body, and a single forward action. The progress dots are subtle butter-edged so you always know how much further to go.</p>
+    </div>
+
+    <div class="mock-canvas">
+      <div class="row">
+
+        <!-- STEP 1 -->
+        <div>
+          <div class="plugin">
+            <div class="plugin-chrome">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="title">Goldmine · welcome</span>
+            </div>
+            <div class="plugin-body">
+              <div class="onboard">
+                <div class="onboard-progress">
+                  <span class="progress-dot active"></span>
+                  <span class="progress-dot"></span>
+                  <span class="progress-dot"></span>
+                </div>
+                <div class="onboard-hero">
+                  <div class="ring"></div>
+                  <div class="ring r2"></div>
+                  <div class="ring r3"></div>
+                  <div class="core">G</div>
+                </div>
+                <p class="onboard-title">Hi! Goldmine lives in your file.</p>
+                <p class="onboard-body">Every nugget you leave is stored inside the .fig — so notes survive duplicates, backups, and people leaving the team.</p>
+                <div class="onboard-step-actions">
+                  <button class="primary-btn" style="width: auto; margin: 0; padding: 9px 24px;">Show me how →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>Step 1 — welcome.</b> Establishes the differentiator (notes live in the file) in one sentence. The hero is a target-ring composition that hints at "pinning" without being literal. Single forward action; no skip button — three steps is short enough not to need one.</div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div>
+          <div class="plugin">
+            <div class="plugin-chrome">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="title">Goldmine · welcome</span>
+            </div>
+            <div class="plugin-body">
+              <div class="onboard">
+                <div class="onboard-progress">
+                  <span class="progress-dot"></span>
+                  <span class="progress-dot active"></span>
+                  <span class="progress-dot"></span>
+                </div>
+                <div class="onboard-hero" style="position: relative;">
+                  <div style="position: absolute; inset: 16px; border: 2px dashed var(--peach-edge); border-radius: 8px; opacity: 0.4;"></div>
+                  <div style="position: absolute; right: 4px; top: -4px;">
+                    <div class="big-pin" style="position: static; display: inline-flex;">1</div>
+                  </div>
+                </div>
+                <p class="onboard-title">Pick. Type. Drop.</p>
+                <p class="onboard-body">Select any element, write what you'd say in a comment, and it appears as a pin on the canvas. Text, links, images, all in one nugget.</p>
+                <div class="onboard-step-actions">
+                  <button class="action-btn" style="padding: 9px 18px;">← Back</button>
+                  <button class="primary-btn" style="width: auto; margin: 0; padding: 9px 24px;">Almost done →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>Step 2 — the loop.</b> Shows the actual canvas pin pinned to a dashed-frame illustration so users connect the dots: "the thing on the right is what shows up on my canvas." Three-word headline is the value-prop in a slogan.</div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div>
+          <div class="plugin">
+            <div class="plugin-chrome">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="title">Goldmine · welcome</span>
+            </div>
+            <div class="plugin-body">
+              <div class="onboard">
+                <div class="onboard-progress">
+                  <span class="progress-dot"></span>
+                  <span class="progress-dot"></span>
+                  <span class="progress-dot active"></span>
+                </div>
+                <div class="onboard-hero" style="position: relative;">
+                  <div style="position: absolute; left: 8px; top: 16px;"><div class="big-pin sage" style="position: static; display: inline-flex;">1</div></div>
+                  <div style="position: absolute; right: 8px; top: 8px;"><div class="big-pin peach" style="position: static; display: inline-flex;">2</div></div>
+                  <div style="position: absolute; right: 32px; bottom: 4px;"><div class="big-pin lilac" style="position: static; display: inline-flex;">3</div></div>
+                </div>
+                <p class="onboard-title">Color-code as you go.</p>
+                <p class="onboard-body">Tag nuggets by color — spec, question, decision, whatever you like. Teammates can scan a busy file in seconds.</p>
+                <div class="onboard-step-actions">
+                  <button class="action-btn" style="padding: 9px 18px;">← Back</button>
+                  <button class="primary-btn" style="width: auto; margin: 0; padding: 9px 24px;">Start using Goldmine</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anno"><b>Step 3 — the colors.</b> Introduces tagging — a Goldmine feature that's invisible unless someone shows it to you. The closing CTA uses the product name, which is small but reinforces brand on the most-clicked button of the session.</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    Goldmine · design exploration v1 · Notion-soft playful · for review only
+  </footer>
+
+</div>
+</body>
+</html>

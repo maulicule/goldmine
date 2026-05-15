@@ -1,1 +1,1 @@
-Ask me clarifying questions before excuting. Give me multiple choices for questions. Arrange choice options from most to least recommended. Be clear, concise and creative.
+Ask clarifying questions before excuting. Give multiple choice questions. Arrange choice options from most to least recommended. Be clear, concise and creative.

@@ -19,15 +19,24 @@ import type {
   DeleteNoteHandler,
   DisconnectNotesHandler,
   ErrorHandler,
+  ImageLoadedHandler,
+  ImageNotFoundHandler,
+  ImageUploadFailedHandler,
+  ImageUploadedHandler,
+  JumpToNoteHandler,
   NotesLoadedHandler,
   PinsVisibilityHandler,
   PluginContextHandler,
   RemoveAttachmentHandler,
+  RequestImageHandler,
+  ResizeUiHandler,
   SelectionChangedHandler,
   SelectNodeHandler,
+  SelectNodesHandler,
   TogglePinsVisibilityHandler,
   UiReadyHandler,
   UpdateNoteHandler,
+  UploadImageHandler,
 } from "./events";
 import {
   arePinsVisible,
@@ -37,17 +46,26 @@ import {
 } from "./pins";
 import {
   addAttachments,
+  assignMissingNoteNumbers,
+  claimImageAsset,
+  cleanupOrphanedAssets,
   connectNotes,
+  createImageAsset,
   createNote,
   deleteNote,
   disconnectNotes,
+  getImageAssetBytes,
+  getNote,
+  listAllNotes,
   listNotesForPage,
+  migrateLooseAssetsIntoFrames,
+  reconcileImageAssets,
   refreshRelaunchHints,
   removeAttachment,
   snapshotCurrentUserAsAuthor,
   updateNote,
 } from "./storage";
-import type { FigmaNodeId, GoldmineNote, SelectionSummary } from "./types";
+import type { FigmaNodeId, GoldmineNote, NoteId, SelectionSummary } from "./types";
 
 const RENDER_DEBOUNCE_MS = 150;
 // After a render finishes we stay in "in progress" for a beat so that
@@ -67,10 +85,16 @@ export default function main(): void {
   on<UiReadyHandler>("UI_READY", async () => {
     pushPluginContext();
     pushCurrentUser();
-    // One-time legacy fix-up: ensure every note's attached nodes carry the
-    // relaunch button. Cheap on small files; skipped on large ones via the
-    // plugin-data-only filter when the documentchange events fire.
+    // Order matters: backfill nugget numbers first so the migration that
+    // wraps legacy loose assets in frames can name them by nugget number.
+    assignMissingNoteNumbers();
     refreshRelaunchHints();
+    // Sweep image assets whose owning note no longer exists, or that never
+    // got attached to a note (a cancelled upload).
+    cleanupOrphanedAssets();
+    // Then wrap any remaining loose image rectangles in `Goldmine nugget N`
+    // frames so editors can navigate them.
+    migrateLooseAssetsIntoFrames();
     pushPageNotes();
     pushSelection();
     pushPinsVisibility();
@@ -114,7 +138,7 @@ export default function main(): void {
   on<CreateNoteHandler>("CREATE_NOTE", async (payload) => {
     try {
       const author = snapshotCurrentUserAsAuthor();
-      createNote(
+      const note = createNote(
         {
           attachedNodeIds: payload.attachedNodeIds,
           content: payload.content,
@@ -123,6 +147,14 @@ export default function main(): void {
         },
         author,
       );
+      // Claim ownership of every image referenced in the new note's content
+      // so the orphan sweep on next open won't kill them. This also renames
+      // the wrapping asset frame to `Goldmine nugget N`.
+      for (const block of note.content) {
+        if (block.type === "image") {
+          claimImageAsset(block.imageNodeId, note.id, note.noteNumber);
+        }
+      }
       pushPageNotes();
       await safeRenderPins();
     } catch (err) {
@@ -132,7 +164,13 @@ export default function main(): void {
 
   on<UpdateNoteHandler>("UPDATE_NOTE", async ({ id, patch }) => {
     try {
-      updateNote(id, patch);
+      const before = getNote(id);
+      const oldContent = before?.content ?? [];
+      const updated = updateNote(id, patch);
+      // Diff image content: claim new images, remove images no longer kept.
+      if (patch.content) {
+        reconcileImageAssets(id, updated.noteNumber, oldContent, updated.content);
+      }
       pushPageNotes();
       await safeRenderPins();
     } catch (err) {
@@ -200,10 +238,90 @@ export default function main(): void {
     }
   });
 
+  on<SelectNodesHandler>("SELECT_NODES", ({ nodeIds }) => {
+    const nodes: SceneNode[] = [];
+    for (const id of nodeIds) {
+      const node = figma.getNodeById(id);
+      if (node && "visible" in node) nodes.push(node);
+    }
+    if (nodes.length === 0) return;
+    figma.currentPage.selection = nodes;
+    figma.viewport.scrollAndZoomIntoView(nodes);
+  });
+
+  on<JumpToNoteHandler>("JUMP_TO_NOTE", async ({ noteId }) => {
+    const note = getNote(noteId);
+    if (!note) return;
+    // Pick a page the note lives on. Prefer the current page if the note has
+    // an attachment here; otherwise the first known page.
+    const targetPageId = note.pageIds.includes(figma.currentPage.id)
+      ? figma.currentPage.id
+      : note.pageIds[0];
+    if (!targetPageId) return;
+    if (figma.currentPage.id !== targetPageId) {
+      const pageNode = figma.getNodeById(targetPageId);
+      if (pageNode && pageNode.type === "PAGE") {
+        figma.currentPage = pageNode;
+      }
+    }
+    // Now select the first attached element that's on this page.
+    for (const nodeId of note.attachedNodeIds) {
+      const node = figma.getNodeById(nodeId);
+      if (!node || !("visible" in node)) continue;
+      // Walk up to verify the node is on the (now-)current page.
+      let parent: BaseNode | null = node;
+      while (parent && parent.type !== "PAGE") parent = parent.parent;
+      if (parent && parent.id === figma.currentPage.id) {
+        figma.currentPage.selection = [node];
+        figma.viewport.scrollAndZoomIntoView([node]);
+        break;
+      }
+    }
+  });
+
   on<TogglePinsVisibilityHandler>("TOGGLE_PINS_VISIBILITY", async ({ visible }) => {
     setPinsVisible(visible);
     pushPinsVisibility();
     await safeRenderPins();
+  });
+
+  on<ResizeUiHandler>("RESIZE_UI", ({ width, height }) => {
+    // Clamp so we can't accidentally collapse the window or go off-screen.
+    figma.ui.resize(Math.max(200, Math.min(2000, width)), Math.max(200, Math.min(1400, height)));
+  });
+
+  // ---------- image upload / load ----------
+
+  on<UploadImageHandler>("UPLOAD_IMAGE", async ({ tempId, bytes, mimeType }) => {
+    try {
+      const { imageNodeId, width, height } = await createImageAsset(bytes, mimeType);
+      emit<ImageUploadedHandler>("IMAGE_UPLOADED", {
+        tempId,
+        imageNodeId,
+        width,
+        height,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      emit<ImageUploadFailedHandler>("IMAGE_UPLOAD_FAILED", { tempId, message });
+    }
+  });
+
+  on<RequestImageHandler>("REQUEST_IMAGE", async ({ imageNodeId }) => {
+    try {
+      const result = await getImageAssetBytes(imageNodeId);
+      if (!result) {
+        emit<ImageNotFoundHandler>("IMAGE_NOT_FOUND", { imageNodeId });
+        return;
+      }
+      emit<ImageLoadedHandler>("IMAGE_LOADED", {
+        imageNodeId,
+        bytes: result.bytes,
+        mimeType: result.mimeType,
+      });
+    } catch {
+      emit<ImageNotFoundHandler>("IMAGE_NOT_FOUND", { imageNodeId });
+    }
   });
 }
 
@@ -212,7 +330,11 @@ export default function main(): void {
 function pushPageNotes(): void {
   const notes = listNotesForPage(figma.currentPage.id);
   const nodeNames = resolveAttachedNodeNames(notes);
-  emit<NotesLoadedHandler>("NOTES_LOADED", { notes, nodeNames });
+  const allNotes: Record<NoteId, GoldmineNote> = {};
+  for (const note of listAllNotes()) {
+    allNotes[note.id] = note;
+  }
+  emit<NotesLoadedHandler>("NOTES_LOADED", { notes, nodeNames, allNotes });
 }
 
 function resolveAttachedNodeNames(
