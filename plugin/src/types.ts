@@ -5,9 +5,12 @@
 // the .fig file itself, so notes travel with backups and survive contributors
 // leaving the team.
 
+import type { TagName } from "./design/tokens";
+
 export type NoteId = string;
 export type FigmaNodeId = string;
 export type FigmaUserId = string;
+export type { TagName };
 
 /** A note attached to one or more Figma nodes.
  *
@@ -44,6 +47,10 @@ export interface GoldmineNote {
   connectedNoteIds: NoteId[];
   /** Which corner of the attached element the pin sits next to. */
   pinAnchor: PinAnchor;
+  /** User-chosen color tag — drives pin color, panel chip color, and the
+   *  cursor halo tint on the note row. Optional for backward compatibility;
+   *  legacy notes without a tag are treated as `butter` (the default). */
+  tag?: TagName;
 }
 
 export interface NoteAuthor {

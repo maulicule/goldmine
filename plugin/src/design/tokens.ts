@@ -108,7 +108,7 @@ export const palettes: Record<ThemeMode, ThemePalette> = {
     danger:     '#E08577',
     dangerEdge: '#6E2D20',
     dangerSoft: '#4A2018',
-    cursorGlow: 'rgba(240,206,111,0.18)',
+    cursorGlow: 'rgba(240,206,111,0.12)',
     shadows: {
       sm: '0 1px 2px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3)',
       md: '0 1px 2px rgba(0,0,0,0.4), 0 6px 18px rgba(0,0,0,0.4)',
@@ -130,11 +130,11 @@ export const cursorGlowByTag: Record<ThemeMode, Record<TagName, string>> = {
     lilac:  'rgba(217,204,240,0.35)',
   },
   dark: {
-    butter: 'rgba(240,206,111,0.18)',
-    peach:  'rgba(245,181,132,0.18)',
-    sage:   'rgba(168,205,157,0.18)',
-    sky:    'rgba(148,181,217,0.18)',
-    lilac:  'rgba(184,159,217,0.18)',
+    butter: 'rgba(240,206,111,0.12)',
+    peach:  'rgba(245,181,132,0.12)',
+    sage:   'rgba(168,205,157,0.12)',
+    sky:    'rgba(148,181,217,0.12)',
+    lilac:  'rgba(184,159,217,0.12)',
   },
 };
 

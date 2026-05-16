@@ -1,23 +1,31 @@
 // Canvas pin rendering.
 //
-// One pin per element on the current page, regardless of how many notes are
-// attached to that element. The pin shows a count badge if there are
-// multiple notes.
+// One pin per element on the current page. Each pin is a 40px circle in
+// the note's tag color, surrounded by a 3px white halo (rendered as a
+// drop-shadow with spread, so it's a single frame instead of two stacked
+// ones). The numeral inside uses the tag's ink color in Inter Medium.
+//
+// Visual identity matches the plugin UI: the same five pastel tags
+// (butter, peach, sage, sky, lilac) render in both places. Pin color is
+// derived from the note's number until the data model gains a real `tag`
+// field (see TAG_CYCLE below — placeholder, replaced once notes carry
+// their own tag).
 //
 // Pins live as DIRECT CHILDREN of the page (not inside a wrapper frame).
-// Each pin is marked with `sharedPluginData("goldmine", "isPin", "true")` so
-// we can find and clean them up cheaply. We tear down all marked pins and
-// redraw on every render pass — pins are cheap to recreate, the markers
-// make cleanup unambiguous, and there's no wrapper frame to produce
-// "content outside frame bounds" overflow indicators.
+// Each pin is marked with `sharedPluginData("goldmine", "isPin", "true")`
+// so we can find and clean them up cheaply. We tear down all marked pins
+// and redraw on every render pass — pins are cheap to recreate, the
+// markers make cleanup unambiguous, and there's no wrapper frame to
+// produce "content outside frame bounds" overflow indicators.
 //
 // Visibility is persisted to figma.root sharedPluginData so the user's
 // preference travels with the file (just like the notes themselves).
 //
-// A legacy cleanup step removes any old `__Goldmine_Pins__` wrapper frames
-// from previous versions of this plugin so people upgrading don't have to
-// hand-delete leftovers.
+// A legacy cleanup step removes any old `__Goldmine_Pins__` wrapper
+// frames from previous versions of this plugin so people upgrading
+// don't have to hand-delete leftovers.
 
+import { palettes, type TagName } from "./design/tokens";
 import { getNote, listNotesForPage } from "./storage";
 import type { FigmaNodeId, GoldmineNote, NoteId, PinAnchor } from "./types";
 
@@ -30,17 +38,47 @@ const CONNECTOR_MARKER_KEY = "isConnector";
 const LINK_MARKER_KEY = "isCrossPageLinkMarker";
 const LINK_TARGET_KEY = "targetNoteId";
 
-const PIN_SIZE = 24;
-const PIN_OFFSET = 8;
-const PIN_STACK_GAP = 4;
-const PIN_FILL = { r: 1, g: 0.78, b: 0.13 }; // Goldmine yellow
-const PIN_STROKE = { r: 0, g: 0, b: 0 };
-const PIN_TEXT_COLOR = { r: 0, g: 0, b: 0 };
-const CONNECTOR_COLOR = { r: 0.4, g: 0.4, b: 0.4 };
-const CONNECTOR_DASH: number[] = [6, 4];
+// Pin geometry — matches the design token spec (pin.canvas in tokens.ts).
+const PIN_SIZE = 40;
+const PIN_OFFSET = 12;
+const PIN_STACK_GAP = 6;
+const PIN_HALO_SPREAD = 3;
+const PIN_STROKE_WEIGHT = 1;
+const PIN_FONT_SIZE = 16;
+const PIN_FONT_SIZE_LARGE = 13; // For 3+ digit nugget numbers.
+const PIN_FONT = { family: "Inter", style: "Medium" } as const;
+const PIN_FONT_ARROW = { family: "Inter", style: "Regular" } as const;
+
+// Tag for a note — prefer the note's stored tag; fall back to butter
+// for legacy notes that predate the tag field.
+function tagForNote(note: GoldmineNote): TagName {
+  return note.tag ?? "butter";
+}
+
+// Canvas pins use the LIGHT palette regardless of Figma's UI mode —
+// canvas backgrounds vary (light grid, dark grid, or any color), so we
+// pick the brighter pastels that read against all of them. The white
+// halo provides additional separation.
+function tagColors(tag: TagName): { fill: RGB; edge: RGB; ink: RGB } {
+  const t = palettes.light.tags[tag];
+  return { fill: hexToRgb(t.bg), edge: hexToRgb(t.edge), ink: hexToRgb(t.ink) };
+}
+
+function hexToRgb(hex: string): RGB {
+  const v = hex.replace("#", "");
+  return {
+    r: parseInt(v.substring(0, 2), 16) / 255,
+    g: parseInt(v.substring(2, 4), 16) / 255,
+    b: parseInt(v.substring(4, 6), 16) / 255,
+  };
+}
+
+// Connector defaults — used when no source tag is known (e.g., the
+// rare case where a link points at a note we can't resolve).
+const CONNECTOR_FALLBACK_COLOR: RGB = { r: 0.55, g: 0.50, b: 0.40 }; // warm muted brown
 const LINK_MARKER_SIZE = 28;
-const LINK_MARKER_BASE_OFFSET = 64; // px above the source pin
-const LINK_MARKER_GAP = 36; // vertical gap between stacked exit markers
+const LINK_MARKER_BASE_OFFSET = 64;
+const LINK_MARKER_GAP = 36;
 
 // ---------- visibility ----------
 
@@ -87,7 +125,6 @@ export function isPinNode(node: BaseNode | null): boolean {
  *  connector lines between linked notes, the "leads out" markers for
  *  cross-page links, and any legacy wrapper frame. */
 function clearPins(page: PageNode): void {
-  // Iterate a snapshot — `.remove()` mutates page.children.
   for (const child of [...page.children]) {
     if (
       isOwnPin(child) ||
@@ -136,8 +173,11 @@ function drawPin(
   x: number,
   y: number,
   noteNumber: number,
+  tag: TagName,
   attachedNodeId: FigmaNodeId,
 ): void {
+  const colors = tagColors(tag);
+
   const pin = figma.createFrame();
   pin.name = `Goldmine nugget ${noteNumber}`;
   // Set the marker BEFORE we touch anything else — by the time the
@@ -149,22 +189,46 @@ function drawPin(
   pin.x = x;
   pin.y = y;
   pin.cornerRadius = PIN_SIZE / 2;
-  pin.fills = [{ type: "SOLID", color: PIN_FILL }];
-  pin.strokes = [{ type: "SOLID", color: PIN_STROKE }];
-  pin.strokeWeight = 1.5;
+  pin.fills = [{ type: "SOLID", color: colors.fill }];
+  pin.strokes = [{ type: "SOLID", color: colors.edge }];
+  pin.strokeWeight = PIN_STROKE_WEIGHT;
+  pin.strokeAlign = "INSIDE";
+  // White halo. Drop-shadow with spread renders as a solid ring outside
+  // the node — same shape as the circle, expanded by N px, in pure white.
+  // Cheaper than stacking two frames and easier to tune.
+  pin.effects = [
+    {
+      type: "DROP_SHADOW",
+      color: { r: 1, g: 1, b: 1, a: 1 },
+      offset: { x: 0, y: 0 },
+      radius: 0,
+      spread: PIN_HALO_SPREAD,
+      visible: true,
+      blendMode: "NORMAL",
+    },
+    // A second very soft shadow gives the pin a tiny "lifted off the
+    // canvas" feel. Reads as depth without being noisy.
+    {
+      type: "DROP_SHADOW",
+      color: { r: 0.15, g: 0.12, b: 0.08, a: 0.18 },
+      offset: { x: 0, y: 2 },
+      radius: 4,
+      spread: 0,
+      visible: true,
+      blendMode: "NORMAL",
+    },
+  ];
   pin.clipsContent = false;
   pin.locked = true;
   page.appendChild(pin);
 
   const label = figma.createText();
-  label.fontName = { family: "Inter", style: "Bold" };
+  label.fontName = PIN_FONT;
   label.characters = String(noteNumber);
-  // Tighten the font for 3+ digit nugget numbers so they still fit the
-  // 24px circle.
-  label.fontSize = String(noteNumber).length >= 3 ? 9 : 12;
+  label.fontSize = String(noteNumber).length >= 3 ? PIN_FONT_SIZE_LARGE : PIN_FONT_SIZE;
   label.textAlignHorizontal = "CENTER";
   label.textAlignVertical = "CENTER";
-  label.fills = [{ type: "SOLID", color: PIN_TEXT_COLOR }];
+  label.fills = [{ type: "SOLID", color: colors.ink }];
   label.resize(PIN_SIZE, PIN_SIZE);
   label.x = 0;
   label.y = 0;
@@ -193,10 +257,10 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
   const notes = listNotesForPage(page.id);
   if (notes.length === 0) return;
 
-  // Inter Bold for pin count labels, Inter Regular for the ↗ in exit
-  // markers. Load both up front.
-  await figma.loadFontAsync({ family: "Inter", style: "Bold" });
-  await figma.loadFontAsync({ family: "Inter", style: "Regular" });
+  // Inter Medium for the nugget number, Inter Regular for the ↗ in exit
+  // markers. Both are universally available on Figma's canvas.
+  await figma.loadFontAsync(PIN_FONT);
+  await figma.loadFontAsync(PIN_FONT_ARROW);
 
   // Group notes by attached element. A note attached to N elements
   // contributes to N pins — once for each element.
@@ -209,10 +273,10 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
     }
   }
 
-  // We track the center of each note's *primary* pin (the pin sitting next
+  // Track the center of each note's *primary* pin (the pin sitting next
   // to its first attached element). Connectors and exit markers fan out
-  // from this point, regardless of how many elements the note is attached
-  // to — fewer lines, less visual clutter.
+  // from this point, regardless of how many elements the note is
+  // attached to — fewer lines, less visual clutter.
   const pinCenterByNote = new Map<NoteId, { x: number; y: number }>();
 
   byElement.forEach((group, nodeId) => {
@@ -223,9 +287,6 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
     const box = getBox(node as SceneNode);
     if (!box) return;
 
-    // One pin per note (each labeled with its nugget number), sorted by
-    // nugget number so the layout is stable across re-renders. Pins stack
-    // horizontally in the anchor's direction.
     const sorted = [...group].sort((a, b) => a.noteNumber - b.noteNumber);
     const anchor = sorted[0].pinAnchor;
     const base = placePin(box, anchor);
@@ -235,9 +296,7 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
     sorted.forEach((note, index) => {
       const px = base.x + direction * index * step;
       const py = base.y;
-      drawPin(page, px, py, note.noteNumber, nodeId);
-      // Record this note's *primary* pin (the one on its first attached
-      // element) for connector / leads-out rendering.
+      drawPin(page, px, py, note.noteNumber, tagForNote(note), nodeId);
       if (note.attachedNodeIds[0] === nodeId && !pinCenterByNote.has(note.id)) {
         pinCenterByNote.set(note.id, {
           x: px + PIN_SIZE / 2,
@@ -261,50 +320,61 @@ function renderConnectorsAndExitMarkers(
     const sourceCenter = pinCenterByNote.get(note.id);
     if (!sourceCenter) continue;
 
+    const sourceTagColor = tagColors(tagForNote(note)).edge;
     let stackIndex = 0;
 
     for (const connectedId of note.connectedNoteIds) {
       const targetCenter = pinCenterByNote.get(connectedId);
 
       if (targetCenter) {
-        // Both pins live on this page → simple dashed line between them.
         const pairKey =
           note.id < connectedId
             ? `${note.id}|${connectedId}`
             : `${connectedId}|${note.id}`;
         if (drawnSamePagePairs.has(pairKey)) continue;
         drawnSamePagePairs.add(pairKey);
-        drawConnectorLine(page, sourceCenter, targetCenter);
+        drawConnectorCurve(page, sourceCenter, targetCenter, sourceTagColor);
       } else {
-        // Linked note lives elsewhere → draw a leads-out marker above this
-        // pin, with a dashed line connecting them.
         const target = getNote(connectedId);
         if (!target) continue;
-        drawExitMarker(page, sourceCenter, target, stackIndex);
+        drawExitMarker(page, sourceCenter, target, stackIndex, sourceTagColor);
         stackIndex += 1;
       }
     }
   }
 }
 
-function drawConnectorLine(
+/** A gentle curved line between two pin centers. Quadratic Bezier with
+ *  the control point above the midpoint — produces an upward arc that
+ *  reads as a relationship without being aggressive about it. Solid
+ *  stroke in the source pin's tag-edge color. */
+function drawConnectorCurve(
   page: PageNode,
   from: { x: number; y: number },
   to: { x: number; y: number },
+  color: RGB = CONNECTOR_FALLBACK_COLOR,
 ): void {
+  const midX = (from.x + to.x) / 2;
+  const midY = (from.y + to.y) / 2;
+  // Arc magnitude scales with horizontal distance — short links get a
+  // small arc, long links get a more visible one.
+  const dx = Math.abs(to.x - from.x);
+  const arcLift = Math.max(20, Math.min(80, dx * 0.18));
+  const ctrlX = midX;
+  const ctrlY = midY - arcLift;
+
   const vector = figma.createVector();
   vector.name = "Goldmine connector";
   vector.setSharedPluginData(NAMESPACE, CONNECTOR_MARKER_KEY, "true");
   vector.vectorPaths = [
     {
       windingRule: "EVENODD",
-      data: `M ${from.x} ${from.y} L ${to.x} ${to.y}`,
+      data: `M ${from.x} ${from.y} Q ${ctrlX} ${ctrlY} ${to.x} ${to.y}`,
     },
   ];
-  vector.strokes = [{ type: "SOLID", color: CONNECTOR_COLOR }];
-  vector.strokeWeight = 1.5;
+  vector.strokes = [{ type: "SOLID", color }];
+  vector.strokeWeight = 2;
   vector.strokeCap = "ROUND";
-  vector.dashPattern = CONNECTOR_DASH;
   vector.locked = true;
   page.appendChild(vector);
 }
@@ -314,16 +384,22 @@ function drawExitMarker(
   sourceCenter: { x: number; y: number },
   target: GoldmineNote,
   stackIndex: number,
+  color: RGB,
 ): void {
-  // Stack exit markers vertically above the source pin, with a small
-  // dashed line connecting each to the pin.
   const centerX = sourceCenter.x;
   const centerY = sourceCenter.y - LINK_MARKER_BASE_OFFSET - stackIndex * LINK_MARKER_GAP;
   const markerX = centerX - LINK_MARKER_SIZE / 2;
   const markerY = centerY - LINK_MARKER_SIZE / 2;
 
-  drawConnectorLine(page, sourceCenter, { x: centerX, y: markerY + LINK_MARKER_SIZE });
+  drawConnectorCurve(
+    page,
+    sourceCenter,
+    { x: centerX, y: markerY + LINK_MARKER_SIZE },
+    color,
+  );
 
+  // Exit marker uses the same tag palette as the source pin so the link
+  // visually belongs to the source.
   const marker = figma.createFrame();
   marker.name = `Goldmine link → nugget ${target.noteNumber}`;
   marker.setSharedPluginData(NAMESPACE, LINK_MARKER_KEY, "true");
@@ -331,21 +407,33 @@ function drawExitMarker(
   marker.resize(LINK_MARKER_SIZE, LINK_MARKER_SIZE);
   marker.x = markerX;
   marker.y = markerY;
-  marker.cornerRadius = 4;
+  marker.cornerRadius = 6;
   marker.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }];
-  marker.strokes = [{ type: "SOLID", color: CONNECTOR_COLOR }];
+  marker.strokes = [{ type: "SOLID", color }];
   marker.strokeWeight = 1;
+  marker.strokeAlign = "INSIDE";
+  marker.effects = [
+    {
+      type: "DROP_SHADOW",
+      color: { r: 0.15, g: 0.12, b: 0.08, a: 0.18 },
+      offset: { x: 0, y: 2 },
+      radius: 4,
+      spread: 0,
+      visible: true,
+      blendMode: "NORMAL",
+    },
+  ];
   marker.clipsContent = false;
   marker.locked = true;
   page.appendChild(marker);
 
   const arrow = figma.createText();
-  arrow.fontName = { family: "Inter", style: "Regular" };
+  arrow.fontName = PIN_FONT_ARROW;
   arrow.characters = "↗";
   arrow.fontSize = 14;
   arrow.textAlignHorizontal = "CENTER";
   arrow.textAlignVertical = "CENTER";
-  arrow.fills = [{ type: "SOLID", color: { r: 0.2, g: 0.2, b: 0.2 } }];
+  arrow.fills = [{ type: "SOLID", color }];
   arrow.resize(LINK_MARKER_SIZE, LINK_MARKER_SIZE);
   arrow.x = 0;
   arrow.y = 0;

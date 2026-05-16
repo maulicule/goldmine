@@ -109,7 +109,7 @@
   --gm-shadow-md: 0 1px 2px rgba(0,0,0,0.4), 0 6px 18px rgba(0,0,0,0.4);
   --gm-shadow-lg: 0 4px 12px rgba(0,0,0,0.5), 0 16px 36px rgba(0,0,0,0.5);
 
-  --gm-cursor-glow: rgba(240,206,111,0.18);
+  --gm-cursor-glow: rgba(240,206,111,0.12);
 }
 
 /* Per-tag cursor halo. Set data-tag on the note-row element. */
@@ -118,10 +118,10 @@
 [data-tag="sky"]   { --gm-cursor-glow: rgba(191,216,240,0.35); }
 [data-tag="lilac"] { --gm-cursor-glow: rgba(217,204,240,0.35); }
 
-[data-theme="dark"] [data-tag="peach"] { --gm-cursor-glow: rgba(245,181,132,0.18); }
-[data-theme="dark"] [data-tag="sage"]  { --gm-cursor-glow: rgba(168,205,157,0.18); }
-[data-theme="dark"] [data-tag="sky"]   { --gm-cursor-glow: rgba(148,181,217,0.18); }
-[data-theme="dark"] [data-tag="lilac"] { --gm-cursor-glow: rgba(184,159,217,0.18); }
+[data-theme="dark"] [data-tag="peach"] { --gm-cursor-glow: rgba(245,181,132,0.12); }
+[data-theme="dark"] [data-tag="sage"]  { --gm-cursor-glow: rgba(168,205,157,0.12); }
+[data-theme="dark"] [data-tag="sky"]   { --gm-cursor-glow: rgba(148,181,217,0.12); }
+[data-theme="dark"] [data-tag="lilac"] { --gm-cursor-glow: rgba(184,159,217,0.12); }
 
 /* Theme-stable tokens (identical across light/dark) */
 :root {

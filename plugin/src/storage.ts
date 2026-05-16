@@ -20,6 +20,7 @@ import type {
   NoteId,
   NoteIndex,
   PinAnchor,
+  TagName,
 } from "./types";
 
 const NAMESPACE = "goldmine";
@@ -412,6 +413,7 @@ export interface CreateNoteInput {
   content: NoteContent[];
   parentNoteId?: NoteId | null;
   pinAnchor?: PinAnchor;
+  tag?: TagName;
 }
 
 export function createNote(input: CreateNoteInput, author: NoteAuthor): GoldmineNote {
@@ -448,6 +450,7 @@ export function createNote(input: CreateNoteInput, author: NoteAuthor): Goldmine
     parentNoteId: input.parentNoteId ?? null,
     connectedNoteIds: [],
     pinAnchor: input.pinAnchor ?? "top-right",
+    tag: input.tag ?? "butter",
   };
 
   // Write the note itself.

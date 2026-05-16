@@ -12,6 +12,7 @@ import type {
   NoteId,
   PinAnchor,
   SelectionSummary,
+  TagName,
 } from "./types";
 
 // ---------- UI -> main ----------
@@ -23,6 +24,7 @@ export interface CreateNoteHandler extends EventHandler {
     content: NoteContent[];
     parentNoteId?: NoteId | null;
     pinAnchor?: PinAnchor;
+    tag?: TagName;
   }) => void;
 }
 

@@ -62,10 +62,12 @@ declare const styles: {
   readonly "gm-ghost-pill": string;
   readonly "gm-head": string;
   readonly "gm-lightbox": string;
+  readonly "gm-lightbox-action": string;
   readonly "gm-lightbox-badge": string;
   readonly "gm-lightbox-close": string;
   readonly "gm-lightbox-img": string;
   readonly "gm-lightbox-inner": string;
+  readonly "gm-lightbox-toolbar": string;
   readonly "gm-link-form": string;
   readonly "gm-link-form-actions": string;
   readonly "gm-meta": string;
@@ -98,6 +100,14 @@ declare const styles: {
   readonly "gm-ring-2": string;
   readonly "gm-ring-3": string;
   readonly "gm-ring-spin": string;
+  readonly "gm-tag-btn": string;
+  readonly "gm-tag-btn-butter": string;
+  readonly "gm-tag-btn-lilac": string;
+  readonly "gm-tag-btn-peach": string;
+  readonly "gm-tag-btn-sage": string;
+  readonly "gm-tag-btn-sky": string;
+  readonly "gm-tag-picker": string;
+  readonly "gm-tag-picker-label": string;
   readonly "gm-thumb": string;
   readonly "gm-thumb-remove": string;
   readonly "gm-thumb-row": string;

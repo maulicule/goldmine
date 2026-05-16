@@ -157,6 +157,7 @@ export default function main(): void {
           content: payload.content,
           parentNoteId: payload.parentNoteId ?? null,
           pinAnchor: payload.pinAnchor,
+          tag: payload.tag,
         },
         author,
       );
@@ -245,10 +246,17 @@ export default function main(): void {
     const node = figma.getNodeById(nodeId);
     // `"visible" in node` narrows to SceneNode (PageNode/DocumentNode don't
     // have `visible`), which is exactly what selection + viewport expect.
-    if (node && "visible" in node) {
-      figma.currentPage.selection = [node];
-      figma.viewport.scrollAndZoomIntoView([node]);
+    if (!node || !("visible" in node)) return;
+    // If the node lives on a different page (e.g. an image asset on the
+    // hidden Goldmine Assets page), switch to that page first so the
+    // selection + zoom actually become visible.
+    let parent: BaseNode | null = node;
+    while (parent && parent.type !== "PAGE") parent = parent.parent;
+    if (parent && parent.type === "PAGE" && figma.currentPage.id !== parent.id) {
+      figma.currentPage = parent;
     }
+    figma.currentPage.selection = [node];
+    figma.viewport.scrollAndZoomIntoView([node]);
   });
 
   on<SelectNodesHandler>("SELECT_NODES", ({ nodeIds }) => {
