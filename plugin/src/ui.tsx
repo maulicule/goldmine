@@ -46,7 +46,6 @@ import { applyTheme } from "./design/tokens";
 import type {
   AddAttachmentsHandler,
   CreateNoteHandler,
-  CurrentUserHandler,
   DeleteNoteHandler,
   ErrorHandler,
   ImageLoadedHandler,
@@ -73,7 +72,6 @@ import type {
   GoldmineNote,
   ImageContent,
   ImageCropRect,
-  NoteAuthor,
   NoteContent,
   NoteId,
   SelectionSummary,
@@ -100,7 +98,6 @@ function Plugin(): JSX.Element {
   const [notes, setNotes] = useState<GoldmineNote[]>([]);
   const [nodeNames, setNodeNames] = useState<Record<FigmaNodeId, string>>({});
   const [selection, setSelection] = useState<SelectionSummary[]>([]);
-  const [, setAuthor] = useState<NoteAuthor | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [draftText, setDraftText] = useState<string>("");
@@ -135,11 +132,28 @@ function Plugin(): JSX.Element {
   const [onboardingState, setOnboardingState] = useState<OnboardingState>("unknown");
   const [onboardingStep, setOnboardingStep] = useState<number>(0);
 
+  // Ticks every 60 s so formatRelative timestamps stay fresh without
+  // requiring any other state change to trigger a re-render.
+  const [, setTick] = useState(0);
+
   // Increments on every successful click of the CTA / Copy buttons. We
   // pass it as the `key` of the burst element so Preact re-mounts it,
   // restarting the CSS animation.
   const [ctaBurstKey, setCtaBurstKey] = useState(0);
   const [copiedBurstKey, setCopiedBurstKey] = useState(0);
+
+  // ---------- Timestamp tick ----------
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  // ---------- Error auto-dismiss ----------
+  useEffect(() => {
+    if (!error) return;
+    const id = setTimeout(() => setError(null), 8_000);
+    return () => clearTimeout(id);
+  }, [error]);
 
   // ---------- Theme observer ----------
   useEffect(() => {
@@ -181,7 +195,6 @@ function Plugin(): JSX.Element {
     const offSel = on<SelectionChangedHandler>("SELECTION_CHANGED", ({ selection }) =>
       setSelection(selection),
     );
-    const offUser = on<CurrentUserHandler>("CURRENT_USER", ({ author }) => setAuthor(author));
     const offErr = on<ErrorHandler>("ERROR", ({ message }) => setError(message));
     const offVis = on<PinsVisibilityHandler>("PINS_VISIBILITY", ({ visible }) =>
       setPinsVisible(visible),
@@ -216,6 +229,7 @@ function Plugin(): JSX.Element {
           status: "failed",
           error: message,
         }));
+        setError(message);
       },
     );
     const offImgLoaded = on<ImageLoadedHandler>(
@@ -240,7 +254,6 @@ function Plugin(): JSX.Element {
     return () => {
       offNotes();
       offSel();
-      offUser();
       offErr();
       offVis();
       offCtx();
@@ -591,7 +604,7 @@ function Plugin(): JSX.Element {
 
       {notesForSelection.length > 0 && (
         <Fragment>
-          <div class="gm-panel-label" style={{ marginTop: "20px" }}>
+          <div class="gm-panel-label" style={{ marginTop: "var(--gm-space-8)" }}>
             {notesForSelection.length === 1
               ? "Nugget on this selection"
               : `${notesForSelection.length} nuggets on this selection`}
@@ -643,7 +656,7 @@ function Plugin(): JSX.Element {
 
       {otherNotes.length > 0 && (
         <Fragment>
-          <div class="gm-panel-label" style={{ marginTop: "24px" }}>
+          <div class="gm-panel-label" style={{ marginTop: "var(--gm-space-9)" }}>
             Everything else on this page
           </div>
           <div class="gm-panel-sub">
@@ -698,10 +711,18 @@ function Plugin(): JSX.Element {
       {error && (
         <div class="gm-error" role="alert">
           <span class="gm-error-bullet" aria-hidden="true">!</span>
-          <div>
+          <div style={{ flex: 1 }}>
             <strong class="gm-error-headline">Something didn't work</strong>
             <span class="gm-error-detail">{error}</span>
           </div>
+          <button
+            type="button"
+            class="gm-error-dismiss"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
         </div>
       )}
 
