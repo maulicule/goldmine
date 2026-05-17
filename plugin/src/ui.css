@@ -550,6 +550,9 @@ html, body {
   font-size: 12px;
   line-height: 1;
   padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ============================================================
@@ -703,12 +706,29 @@ html, body {
   flex: 0 0 18px;
   font-weight: var(--gm-weight-medium);
 }
+.gm-error-dismiss {
+  flex: 0 0 auto;
+  background: none;
+  border: 0;
+  color: var(--gm-danger);
+  cursor: pointer;
+  font-size: var(--gm-text-lg);
+  line-height: 1;
+  padding: 2px 4px;
+  opacity: 0.7;
+  align-self: flex-start;
+  transition: opacity var(--gm-duration-fast);
+}
+.gm-error-dismiss:hover { opacity: 1; }
 .gm-error-headline {
   font-weight: var(--gm-weight-medium);
   display: block;
   margin-bottom: 2px;
 }
-.gm-error-detail { color: var(--gm-ink-soft); }
+.gm-error-detail {
+  color: var(--gm-ink-soft);
+  display: block;
+}
 
 /* ============================================================
  * Empty state
@@ -950,6 +970,16 @@ html, body {
   line-height: 1;
   padding: 0;
   z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background var(--gm-duration-fast),
+    transform var(--gm-duration-fast) var(--gm-ease-spring);
+}
+.gm-lightbox-close:hover {
+  background: var(--gm-surface-soft);
+  transform: scale(1.1);
 }
 
 /* ============================================================
