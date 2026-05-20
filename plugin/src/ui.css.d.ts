@@ -59,6 +59,12 @@ declare const styles: {
   readonly "gm-filled-btn": string;
   readonly "gm-filled-danger": string;
   readonly "gm-filled-sky": string;
+  readonly "gm-focus-ping": string;
+  readonly "gm-focus-ping-lilac": string;
+  readonly "gm-focus-ping-peach": string;
+  readonly "gm-focus-ping-sage": string;
+  readonly "gm-focus-ping-sky": string;
+  readonly "gm-focused": string;
   readonly "gm-ghost-pill": string;
   readonly "gm-head": string;
   readonly "gm-lightbox": string;
@@ -96,6 +102,12 @@ declare const styles: {
   readonly "gm-primary-btn": string;
   readonly "gm-progress-active": string;
   readonly "gm-progress-dot": string;
+  readonly "gm-reply-focus-flash": string;
+  readonly "gm-reply-focus-flash-lilac": string;
+  readonly "gm-reply-focus-flash-peach": string;
+  readonly "gm-reply-focus-flash-sage": string;
+  readonly "gm-reply-focus-flash-sky": string;
+  readonly "gm-reply-row": string;
   readonly "gm-ring": string;
   readonly "gm-ring-2": string;
   readonly "gm-ring-3": string;

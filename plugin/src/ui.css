@@ -419,6 +419,81 @@ html, body {
 .gm-note-row.gm-active[data-tag="sky"]   { border-color: var(--gm-sky-edge);   box-shadow: 0 0 0 2px var(--gm-sky),   var(--gm-shadow-md); }
 .gm-note-row.gm-active[data-tag="lilac"] { border-color: var(--gm-lilac-edge); box-shadow: 0 0 0 2px var(--gm-lilac), var(--gm-shadow-md); }
 
+/* Focused state — applied for ~1.8s after the user clicks a canvas
+ * pin (or relaunches the plugin from a pin) so the eye has something
+ * to land on after the parent's scroll-into-view. Single ping using a
+ * tag-tinted outline that expands and fades. Doesn't fight the active
+ * border (active wins on selection). */
+.gm-note-row.gm-focused {
+  animation: gm-focus-ping 1800ms var(--gm-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) 1;
+}
+@keyframes gm-focus-ping {
+  0%   { box-shadow: 0 0 0 0   var(--gm-butter-edge), var(--gm-shadow-sm); }
+  18%  { box-shadow: 0 0 0 6px var(--gm-butter-edge), var(--gm-shadow-md); }
+  100% { box-shadow: 0 0 0 0   transparent,            var(--gm-shadow-sm); }
+}
+.gm-note-row.gm-focused[data-tag="peach"] { animation-name: gm-focus-ping-peach; }
+.gm-note-row.gm-focused[data-tag="sage"]  { animation-name: gm-focus-ping-sage; }
+.gm-note-row.gm-focused[data-tag="sky"]   { animation-name: gm-focus-ping-sky; }
+.gm-note-row.gm-focused[data-tag="lilac"] { animation-name: gm-focus-ping-lilac; }
+@keyframes gm-focus-ping-peach {
+  0%   { box-shadow: 0 0 0 0   var(--gm-peach-edge), var(--gm-shadow-sm); }
+  18%  { box-shadow: 0 0 0 6px var(--gm-peach-edge), var(--gm-shadow-md); }
+  100% { box-shadow: 0 0 0 0   transparent,           var(--gm-shadow-sm); }
+}
+@keyframes gm-focus-ping-sage {
+  0%   { box-shadow: 0 0 0 0   var(--gm-sage-edge), var(--gm-shadow-sm); }
+  18%  { box-shadow: 0 0 0 6px var(--gm-sage-edge), var(--gm-shadow-md); }
+  100% { box-shadow: 0 0 0 0   transparent,          var(--gm-shadow-sm); }
+}
+@keyframes gm-focus-ping-sky {
+  0%   { box-shadow: 0 0 0 0   var(--gm-sky-edge), var(--gm-shadow-sm); }
+  18%  { box-shadow: 0 0 0 6px var(--gm-sky-edge), var(--gm-shadow-md); }
+  100% { box-shadow: 0 0 0 0   transparent,         var(--gm-shadow-sm); }
+}
+@keyframes gm-focus-ping-lilac {
+  0%   { box-shadow: 0 0 0 0   var(--gm-lilac-edge), var(--gm-shadow-sm); }
+  18%  { box-shadow: 0 0 0 6px var(--gm-lilac-edge), var(--gm-shadow-md); }
+  100% { box-shadow: 0 0 0 0   transparent,           var(--gm-shadow-sm); }
+}
+
+/* Reply rows are too slim for a box-shadow ping — use a brief
+ * tag-tinted background flash instead. Same 1.8s duration so the
+ * parent NoteRow.tsx focus timer fits both row types. */
+.gm-reply-row.gm-focused {
+  animation: gm-reply-focus-flash 1800ms ease-out 1;
+  border-radius: 6px;
+}
+@keyframes gm-reply-focus-flash {
+  0%   { background: transparent; }
+  15%  { background: var(--gm-butter-bg, rgba(248, 222, 126, 0.18)); }
+  100% { background: transparent; }
+}
+.gm-reply-row.gm-focused[data-tag="peach"] { animation-name: gm-reply-focus-flash-peach; }
+.gm-reply-row.gm-focused[data-tag="sage"]  { animation-name: gm-reply-focus-flash-sage; }
+.gm-reply-row.gm-focused[data-tag="sky"]   { animation-name: gm-reply-focus-flash-sky; }
+.gm-reply-row.gm-focused[data-tag="lilac"] { animation-name: gm-reply-focus-flash-lilac; }
+@keyframes gm-reply-focus-flash-peach {
+  0%   { background: transparent; }
+  15%  { background: var(--gm-peach-bg, rgba(255, 184, 154, 0.18)); }
+  100% { background: transparent; }
+}
+@keyframes gm-reply-focus-flash-sage {
+  0%   { background: transparent; }
+  15%  { background: var(--gm-sage-bg, rgba(168, 196, 162, 0.18)); }
+  100% { background: transparent; }
+}
+@keyframes gm-reply-focus-flash-sky {
+  0%   { background: transparent; }
+  15%  { background: var(--gm-sky-bg, rgba(170, 200, 230, 0.18)); }
+  100% { background: transparent; }
+}
+@keyframes gm-reply-focus-flash-lilac {
+  0%   { background: transparent; }
+  15%  { background: var(--gm-lilac-bg, rgba(206, 188, 232, 0.18)); }
+  100% { background: transparent; }
+}
+
 .gm-note-row-head {
   display: flex;
   gap: var(--gm-space-4);
@@ -1094,4 +1169,42 @@ html, body {
   .gm-empty-anim .gm-empty-pin { animation: none; }
   .gm-empty-anim .gm-empty-frame { animation: none; opacity: 0.6; }
   .gm-brand-bullet { animation: none; }
+
+  /* Focused state still needs a visible cue when motion is reduced —
+   * the wildcard above would crush our keyframe ping to 1ms which the
+   * user wouldn't catch. Substitute a static ring (NoteRow) and a
+   * static tint (ReplyRow) that persist for the full ~1.8s focus
+   * window controlled by the parent component. */
+  .gm-note-row.gm-focused {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--gm-butter-edge), var(--gm-shadow-md);
+  }
+  .gm-note-row.gm-focused[data-tag="peach"] { box-shadow: 0 0 0 3px var(--gm-peach-edge), var(--gm-shadow-md); }
+  .gm-note-row.gm-focused[data-tag="sage"]  { box-shadow: 0 0 0 3px var(--gm-sage-edge),  var(--gm-shadow-md); }
+  .gm-note-row.gm-focused[data-tag="sky"]   { box-shadow: 0 0 0 3px var(--gm-sky-edge),   var(--gm-shadow-md); }
+  .gm-note-row.gm-focused[data-tag="lilac"] { box-shadow: 0 0 0 3px var(--gm-lilac-edge), var(--gm-shadow-md); }
+  .gm-reply-row.gm-focused {
+    animation: none;
+    background: var(--gm-butter-bg, rgba(248, 222, 126, 0.18));
+  }
+  .gm-reply-row.gm-focused[data-tag="peach"] { background: var(--gm-peach-bg, rgba(255, 184, 154, 0.18)); }
+  .gm-reply-row.gm-focused[data-tag="sage"]  { background: var(--gm-sage-bg,  rgba(168, 196, 162, 0.18)); }
+  .gm-reply-row.gm-focused[data-tag="sky"]   { background: var(--gm-sky-bg,   rgba(170, 200, 230, 0.18)); }
+  .gm-reply-row.gm-focused[data-tag="lilac"] { background: var(--gm-lilac-bg, rgba(206, 188, 232, 0.18)); }
+
+  /* Pin peel + tag-button scale should not jiggle on hover. */
+  .gm-note-row:hover .gm-pin-svg { transform: none; }
+  .gm-tag-btn:hover { transform: none; }
+  .gm-tag-btn.gm-active { transform: none; }
+
+  /* Card lift on hover — keep elevation but skip the transform jump. */
+  .gm-note-row:hover { transform: none; }
+
+  /* Cursor halo + gold-leaf shimmer relies on cursor-tracked positions
+   * — disable so it doesn't pulse or animate in. */
+  .gm-note-row::after { transition: none; opacity: 0; }
+  .gm-note-row:hover::after { opacity: 0; }
+
+  /* Copy-burst confetti — visual flourish only, safe to hide entirely. */
+  .gm-copied-burst { display: none; }
 }
