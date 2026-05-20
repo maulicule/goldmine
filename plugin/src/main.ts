@@ -367,10 +367,22 @@ export default function main(): void {
   });
 
   on<SelectNodesHandler>("SELECT_NODES", ({ nodeIds }) => {
+    // Only keep the nodes that actually live on the current page —
+    // notes can be attached across pages, and assigning a cross-page
+    // node to `currentPage.selection` throws Figma's "selection of a
+    // page can only include nodes in that page" runtime error. The
+    // panel-side affordance is scoped to the current page, so this
+    // matches user expectation: clicking Select N on a nugget shows
+    // the N-on-this-page subset, silently ignoring the rest.
     const nodes: SceneNode[] = [];
     for (const id of nodeIds) {
       const node = figma.getNodeById(id);
-      if (node && "visible" in node) nodes.push(node);
+      if (!node || !("visible" in node)) continue;
+      let parent: BaseNode | null = node;
+      while (parent && parent.type !== "PAGE") parent = parent.parent;
+      if (parent && parent.id === figma.currentPage.id) {
+        nodes.push(node as SceneNode);
+      }
     }
     if (nodes.length === 0) return;
     figma.currentPage.selection = nodes;
