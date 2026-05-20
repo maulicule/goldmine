@@ -219,6 +219,12 @@ function Plugin(): JSX.Element {
   const [notes, setNotes] = useState<GoldmineNote[]>([]);
   const [allNotes, setAllNotes] = useState<Record<NoteId, GoldmineNote>>({});
   const [nodeNames, setNodeNames] = useState<Record<FigmaNodeId, string>>({});
+  /** Notes whose every attached element has been deleted from the file.
+   *  Computed authoritatively in main (via figma.getNodeById) and
+   *  shipped in NOTES_LOADED — the UI can't tell "deleted" from "on
+   *  another page" by inspecting nodeNames alone since that map is
+   *  current-page-scoped. */
+  const [orphanNoteIds, setOrphanNoteIds] = useState<Set<NoteId>>(new Set());
   /** Page-name lookup + canonical page order. Used by the cross-page
    *  link-mode candidate list. */
   const [pageNames, setPageNames] = useState<Record<FigmaNodeId, string>>({});
@@ -397,13 +403,22 @@ function Plugin(): JSX.Element {
   useEffect(() => {
     const offNotes = on<NotesLoadedHandler>(
       "NOTES_LOADED",
-      ({ notes, nodeNames, allNotes, pageNames, pageOrder, currentPageId }) => {
+      ({
+        notes,
+        nodeNames,
+        allNotes,
+        pageNames,
+        pageOrder,
+        currentPageId,
+        orphanNoteIds,
+      }) => {
         setNotes(notes);
         setNodeNames(nodeNames);
         setAllNotes(allNotes);
         setPageNames(pageNames);
         setPageOrder(pageOrder);
         setCurrentPageId(currentPageId);
+        setOrphanNoteIds(new Set(orphanNoteIds));
       },
     );
     const offSel = on<SelectionChangedHandler>("SELECTION_CHANGED", ({ selection }) =>
@@ -1233,6 +1248,7 @@ function Plugin(): JSX.Element {
                     editingImages={editingImages}
                     editingTag={editingTag}
                     slotLabels={slotLabels}
+                    isOrphan={orphanNoteIds.has(n.id)}
                     onEditingTextChange={setEditingText}
                     onEditingLinksChange={setEditingLinks}
                     onEditingTagChange={setEditingTag}
@@ -1410,6 +1426,7 @@ function Plugin(): JSX.Element {
               editingImages={editingImages}
               editingTag={editingTag}
               slotLabels={slotLabels}
+              isOrphan={orphanNoteIds.has(n.id)}
               onEditingTextChange={setEditingText}
               onEditingLinksChange={setEditingLinks}
               onEditingTagChange={setEditingTag}
@@ -1497,6 +1514,7 @@ function Plugin(): JSX.Element {
               editingImages={editingImages}
               editingTag={editingTag}
               slotLabels={slotLabels}
+              isOrphan={orphanNoteIds.has(n.id)}
               onEditingTextChange={setEditingText}
               onEditingLinksChange={setEditingLinks}
               onEditingTagChange={setEditingTag}

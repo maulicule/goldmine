@@ -54,6 +54,12 @@ export interface NoteRowProps {
    *  TagPicker. Plumbed in from ui.tsx so every composer instance reads
    *  the same labels. */
   slotLabels: SlotLabels;
+  /** True when every one of this note's attached elements has been
+   *  deleted from the file entirely. Computed in main (via
+   *  figma.getNodeById) so it's safe to render the badge regardless of
+   *  which tab the row appears in — local heuristics over nodeNames
+   *  would false-positive on cross-page nuggets shown in All-pages. */
+  isOrphan: boolean;
   onEditingTextChange: (v: string) => void;
   onEditingLinksChange: (v: UrlContent[]) => void;
   onEditingTagChange: (tag: TagName) => void;
@@ -155,17 +161,11 @@ export function NoteRow(props: NoteRowProps): JSX.Element {
   const noteImages = imagesOf(note);
   const readyEditingImages = props.editingImages.filter((i) => i.status === "ready");
 
-  // A nugget becomes "orphan" when every node it was attached to has
-  // been deleted from the file. The nodeNames lookup populated by
-  // main.ts substitutes "(missing)" for unresolvable IDs, so we test
-  // for the marker across every attachment. Empty attachment lists
-  // shouldn't happen (notes carry >= 1 attachment), but the check
-  // returns false in that case so we don't false-positive on those.
-  const isOrphan =
-    note.attachedNodeIds.length > 0 &&
-    note.attachedNodeIds.every(
-      (id) => (props.nodeNames[id] ?? "(missing)") === "(missing)",
-    );
+  // Orphan-ness is authoritatively computed in main and passed in as
+  // a prop. Doing it here from nodeNames would false-positive for
+  // cross-page nuggets shown in the All-pages tab (their nodes resolve
+  // fine but aren't in this page-scoped nodeNames map).
+  const isOrphan = props.isOrphan;
 
   // Save Changes is disabled until (a) there's at least some content and
   // (b) the composer's content differs from what's already saved. Without

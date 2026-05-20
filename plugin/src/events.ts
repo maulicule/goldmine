@@ -129,6 +129,13 @@ export interface NotesLoadedHandler extends EventHandler {
     /** Id of the currently open page. Lets the UI mark the "(current)"
      *  page group + skip the Switch button on its header. */
     currentPageId: FigmaNodeId;
+    /** Note ids whose every attached element has been deleted from the
+     *  file entirely (not "lives on another page" — actually missing).
+     *  Computed in main with figma.getNodeById so we can distinguish
+     *  the two cases; the UI's nodeNames map is current-page-scoped,
+     *  which makes "every name is (missing)" produce false positives
+     *  for cross-page nuggets shown in the All-pages tab. */
+    orphanNoteIds: NoteId[];
   }) => void;
 }
 

@@ -528,6 +528,20 @@ function pushPageNotes(): void {
     pageNames[page.id] = page.name;
     pageOrder.push(page.id);
   }
+  // Orphan detection runs against ALL notes (not just current-page
+  // notes) so the All-pages tab gets accurate badges. A nugget is
+  // orphan only when every one of its attached node ids fails to
+  // resolve via figma.getNodeById — which is the genuine "deleted
+  // from the file" signal. Cross-page attachments resolve fine here,
+  // so they no longer trigger the badge.
+  const orphanNoteIds: NoteId[] = [];
+  for (const note of Object.values(allNotes)) {
+    if (note.attachedNodeIds.length === 0) continue;
+    const everyMissing = note.attachedNodeIds.every(
+      (id) => figma.getNodeById(id) === null,
+    );
+    if (everyMissing) orphanNoteIds.push(note.id);
+  }
   emit<NotesLoadedHandler>("NOTES_LOADED", {
     notes,
     nodeNames,
@@ -535,6 +549,7 @@ function pushPageNotes(): void {
     pageNames,
     pageOrder,
     currentPageId: figma.currentPage.id,
+    orphanNoteIds,
   });
 }
 
