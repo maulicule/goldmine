@@ -649,6 +649,12 @@ function handlePinSelectionIfAny(): boolean {
       figma.currentPage.selection = [attached];
     }
   }
+  // Push the selection synchronously BEFORE the focus event so the UI
+  // receives SELECTION_CHANGED first. Otherwise the row in the
+  // "Nuggets on this selection" section isn't rendered yet when the
+  // focus useEffect runs document.querySelector, and the scroll lands
+  // on the duplicate row deep in the main page list instead.
+  pushSelection();
   emit<FocusNoteHandler>("FOCUS_NOTE", { noteId: pinHit.noteId });
   return true;
 }
@@ -730,6 +736,11 @@ async function handleMarkerSelectionIfAny(): Promise<boolean> {
       figma.viewport.scrollAndZoomIntoView(onPageTargets);
     }
   }
+  // Push selection synchronously before the focus event — same race-
+  // condition reasoning as handlePinSelectionIfAny. Ensures the
+  // "Nuggets on this selection" row has rendered in the UI by the
+  // time the scroll-into-view effect runs.
+  pushSelection();
   emit<FocusNoteHandler>("FOCUS_NOTE", { noteId: markerHit.targetNoteId });
   return true;
 }
