@@ -33,6 +33,7 @@ const NAMESPACE = "goldmine";
 const VISIBILITY_KEY = "pinsVisible";
 const PIN_MARKER_KEY = "isPin";
 const PIN_ATTACHED_KEY = "attachedNodeId";
+const PIN_NOTE_KEY = "noteId";
 const LEGACY_PIN_FRAME_MARKER_KEY = "isPinFrame";
 const CONNECTOR_MARKER_KEY = "isConnector";
 const LINK_MARKER_KEY = "isCrossPageLinkMarker";
@@ -80,6 +81,65 @@ const LINK_MARKER_SIZE = 28;
 const LINK_MARKER_BASE_OFFSET = 64;
 const LINK_MARKER_GAP = 36;
 
+// ---------- hover halos (Phase C) ----------
+
+/** Apply a tag-colored glow to every pin whose stamped noteId matches.
+ *  Pass `null` to clear all halos. Called from the UI's hover handlers
+ *  via the HIGHLIGHT_PIN event. Modifying `effects` triggers documentchange
+ *  events on pin frames, but the existing isPinNode-based filter
+ *  swallows them — no render churn. */
+export function setPinHover(noteId: NoteId | null): void {
+  const page = figma.currentPage;
+  for (const child of page.children) {
+    if (!isOwnPin(child)) continue;
+    const childNoteId = child.getSharedPluginData(NAMESPACE, PIN_NOTE_KEY);
+    if (!childNoteId) continue;
+    applyPinHover(child as FrameNode, childNoteId === noteId);
+  }
+}
+
+const BASE_PIN_EFFECTS: ReadonlyArray<Effect> = [
+  {
+    type: "DROP_SHADOW",
+    color: { r: 1, g: 1, b: 1, a: 1 },
+    offset: { x: 0, y: 0 },
+    radius: 0,
+    spread: 3,
+    visible: true,
+    blendMode: "NORMAL",
+  },
+  {
+    type: "DROP_SHADOW",
+    color: { r: 0.15, g: 0.12, b: 0.08, a: 0.18 },
+    offset: { x: 0, y: 2 },
+    radius: 4,
+    spread: 0,
+    visible: true,
+    blendMode: "NORMAL",
+  },
+];
+
+function applyPinHover(pin: FrameNode, hovered: boolean): void {
+  if (!hovered) {
+    pin.effects = [...BASE_PIN_EFFECTS];
+    return;
+  }
+  const noteId = pin.getSharedPluginData(NAMESPACE, PIN_NOTE_KEY);
+  const note = noteId ? getNote(noteId) : null;
+  const tag = note ? tagForNote(note) : "butter";
+  const edge = tagColors(tag).edge;
+  const glow: DropShadowEffect = {
+    type: "DROP_SHADOW",
+    color: { r: edge.r, g: edge.g, b: edge.b, a: 0.55 },
+    offset: { x: 0, y: 0 },
+    radius: 10,
+    spread: 6,
+    visible: true,
+    blendMode: "NORMAL",
+  };
+  pin.effects = [...BASE_PIN_EFFECTS, glow];
+}
+
 // ---------- visibility ----------
 
 export function arePinsVisible(): boolean {
@@ -100,6 +160,46 @@ function isOwnPin(node: BaseNode): boolean {
 
 function isLegacyPinFrame(node: BaseNode): boolean {
   return node.getSharedPluginData(NAMESPACE, LEGACY_PIN_FRAME_MARKER_KEY) === "true";
+}
+
+/** When the given node is a Goldmine pin frame, returns the note id +
+ *  attached element id stamped on it. Returns null otherwise. Used by
+ *  main.ts to react to canvas pin selection (swap selection to the
+ *  underlying element + tell the UI to focus the nugget). */
+export interface PinSelectionInfo {
+  noteId: NoteId;
+  attachedNodeId: FigmaNodeId;
+}
+export function pinInfoFor(node: BaseNode | null): PinSelectionInfo | null {
+  if (!node) return null;
+  if (node.getSharedPluginData(NAMESPACE, PIN_MARKER_KEY) !== "true") return null;
+  const noteId = node.getSharedPluginData(NAMESPACE, PIN_NOTE_KEY);
+  const attachedNodeId = node.getSharedPluginData(NAMESPACE, PIN_ATTACHED_KEY);
+  if (!noteId || !attachedNodeId) return null;
+  return { noteId, attachedNodeId };
+}
+
+/** When the given node is a Goldmine cross-page link marker (the ↗
+ *  square stacked above a pin), returns the target note id stamped on
+ *  it. Selecting one in canvas should switch Figma to the target's
+ *  page + focus the target nugget. The arrow text inside the frame
+ *  isn't itself marked, so callers should walk up if needed — but in
+ *  practice Figma resolves clicks to the parent locked frame. */
+export interface MarkerSelectionInfo {
+  targetNoteId: NoteId;
+}
+export function markerInfoFor(node: BaseNode | null): MarkerSelectionInfo | null {
+  // Walk up so a click on the inner arrow text still resolves.
+  let cur: BaseNode | null = node;
+  while (cur && cur.type !== "PAGE" && cur.type !== "DOCUMENT") {
+    if (cur.getSharedPluginData(NAMESPACE, LINK_MARKER_KEY) === "true") {
+      const targetNoteId = cur.getSharedPluginData(NAMESPACE, LINK_TARGET_KEY);
+      if (targetNoteId) return { targetNoteId };
+      return null;
+    }
+    cur = cur.parent;
+  }
+  return null;
 }
 
 /** Used by main.ts to decide whether a documentchange event is about a
@@ -175,6 +275,7 @@ function drawPin(
   noteNumber: number,
   tag: TagName,
   attachedNodeId: FigmaNodeId,
+  noteId: NoteId,
 ): void {
   const colors = tagColors(tag);
 
@@ -185,6 +286,18 @@ function drawPin(
   // already in place so isPinNode resolves correctly.
   pin.setSharedPluginData(NAMESPACE, PIN_MARKER_KEY, "true");
   pin.setSharedPluginData(NAMESPACE, PIN_ATTACHED_KEY, attachedNodeId);
+  pin.setSharedPluginData(NAMESPACE, PIN_NOTE_KEY, noteId);
+  // Relaunch button: when the plugin isn't running, clicking a pin selects
+  // it; the user then sees "Open in Goldmine" in the right-panel inspector
+  // and one click launches the plugin. main.ts spots the pin in the
+  // initial selection and emits FOCUS_NOTE.
+  try {
+    pin.setRelaunchData({
+      open: `Open nugget ${noteNumber} in Goldmine`,
+    });
+  } catch {
+    // Some node types refuse relaunch data; ignore.
+  }
   pin.resize(PIN_SIZE, PIN_SIZE);
   pin.x = x;
   pin.y = y;
@@ -219,7 +332,13 @@ function drawPin(
     },
   ];
   pin.clipsContent = false;
-  pin.locked = true;
+  // Outer pin frame is UNlocked so a single canvas click selects it
+  // (recent Figma builds pass single-clicks through locked layers).
+  // The inner label stays locked so the number can't be dragged out
+  // of the circle. Accidental drags of the pin itself snap back via
+  // the documentchange listener in main.ts, which now re-renders when
+  // a pin's geometry changes externally.
+  pin.locked = false;
   page.appendChild(pin);
 
   const label = figma.createText();
@@ -254,7 +373,11 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
 
   if (!arePinsVisible()) return;
 
-  const notes = listNotesForPage(page.id);
+  // Replies (notes with a parentNoteId) inherit their parent's
+  // attachments — pinning them again would just stack a redundant
+  // pin next to the parent's. We render canvas pins for top-level
+  // nuggets only and treat the parent's pin as the thread's pin.
+  const notes = listNotesForPage(page.id).filter((n) => !n.parentNoteId);
   if (notes.length === 0) return;
 
   // Inter Medium for the nugget number, Inter Regular for the ↗ in exit
@@ -278,6 +401,9 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
   // from this point, regardless of how many elements the note is
   // attached to — fewer lines, less visual clutter.
   const pinCenterByNote = new Map<NoteId, { x: number; y: number }>();
+  // Track ALL pin centers for each note so we can draw dotted same-nugget
+  // links between them (one note → N pins → hub-and-spoke dotted lines).
+  const allPinCentersByNote = new Map<NoteId, Array<{ x: number; y: number }>>();
 
   byElement.forEach((group, nodeId) => {
     const node = figma.getNodeById(nodeId);
@@ -296,17 +422,67 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
     sorted.forEach((note, index) => {
       const px = base.x + direction * index * step;
       const py = base.y;
-      drawPin(page, px, py, note.noteNumber, tagForNote(note), nodeId);
+      drawPin(page, px, py, note.noteNumber, tagForNote(note), nodeId, note.id);
+      const center = { x: px + PIN_SIZE / 2, y: py + PIN_SIZE / 2 };
       if (note.attachedNodeIds[0] === nodeId && !pinCenterByNote.has(note.id)) {
-        pinCenterByNote.set(note.id, {
-          x: px + PIN_SIZE / 2,
-          y: py + PIN_SIZE / 2,
-        });
+        pinCenterByNote.set(note.id, center);
       }
+      const list = allPinCentersByNote.get(note.id) ?? [];
+      list.push(center);
+      allPinCentersByNote.set(note.id, list);
     });
   });
 
+  // Same-nugget dotted links go first so the solid inter-nugget connectors
+  // paint on top — keeps the "different nuggets connect" reading clear.
+  renderSameNuggetLinks(page, notes, allPinCentersByNote);
   renderConnectorsAndExitMarkers(page, notes, pinCenterByNote);
+}
+
+/** For each note attached to multiple elements on this page, draw a
+ *  dotted line from its primary (first-attachment) pin out to each of
+ *  the other pins. Reads as "all of these are the same nugget" without
+ *  looking like a different-nugget connection. */
+function renderSameNuggetLinks(
+  page: PageNode,
+  notesOnPage: GoldmineNote[],
+  allPinCentersByNote: Map<NoteId, Array<{ x: number; y: number }>>,
+): void {
+  for (const note of notesOnPage) {
+    const centers = allPinCentersByNote.get(note.id);
+    if (!centers || centers.length < 2) continue;
+    const color = tagColors(tagForNote(note)).edge;
+    const hub = centers[0];
+    for (let i = 1; i < centers.length; i++) {
+      drawDottedLink(page, hub, centers[i], color);
+    }
+  }
+}
+
+/** Straight dotted line in the source nugget's tag color. Round-capped
+ *  short dashes with longer gaps render as a clear dot pattern at this
+ *  weight without depending on browser dotted-stroke rendering. */
+function drawDottedLink(
+  page: PageNode,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  color: RGB = CONNECTOR_FALLBACK_COLOR,
+): void {
+  const vector = figma.createVector();
+  vector.name = "Goldmine same-nugget link";
+  vector.setSharedPluginData(NAMESPACE, CONNECTOR_MARKER_KEY, "true");
+  vector.vectorPaths = [
+    {
+      windingRule: "EVENODD",
+      data: `M ${from.x} ${from.y} L ${to.x} ${to.y}`,
+    },
+  ];
+  vector.strokes = [{ type: "SOLID", color }];
+  vector.strokeWeight = 2;
+  vector.strokeCap = "ROUND";
+  vector.dashPattern = [1, 6];
+  vector.locked = true;
+  page.appendChild(vector);
 }
 
 function renderConnectorsAndExitMarkers(
@@ -424,7 +600,10 @@ function drawExitMarker(
     },
   ];
   marker.clipsContent = false;
-  marker.locked = true;
+  // Unlocked so a canvas click selects it — clicking the marker is the
+  // whole point of cross-page navigation. The inner arrow text stays
+  // locked. Accidental drags snap back via the documentchange listener.
+  marker.locked = false;
   page.appendChild(marker);
 
   const arrow = figma.createText();

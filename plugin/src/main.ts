@@ -13,12 +13,17 @@ import { emit, on, showUI } from "@create-figma-plugin/utilities";
 
 import type {
   AddAttachmentsHandler,
+  BulkDeleteNotesHandler,
+  BulkLinkNotesHandler,
+  BulkRetagNotesHandler,
   ConnectNotesHandler,
   CreateNoteHandler,
   CurrentUserHandler,
   DeleteNoteHandler,
   DisconnectNotesHandler,
   ErrorHandler,
+  FocusNoteHandler,
+  HighlightPinHandler,
   ImageLoadedHandler,
   ImageNotFoundHandler,
   ImageUploadFailedHandler,
@@ -30,11 +35,13 @@ import type {
   RemoveAttachmentHandler,
   RequestImageHandler,
   ResizeUiHandler,
+  SaveSlotLabelsHandler,
   SelectionChangedHandler,
   SelectNodeHandler,
   SelectNodesHandler,
   SetLiteModeHandler,
   SetOnboardingDismissedHandler,
+  SwitchPageHandler,
   TogglePinsVisibilityHandler,
   UiReadyHandler,
   UpdateNoteHandler,
@@ -42,13 +49,19 @@ import type {
 } from "./events";
 import {
   arePinsVisible,
-  isPinNode,
+  markerInfoFor,
+  pinInfoFor,
   renderPins,
+  setPinHover,
   setPinsVisible,
 } from "./pins";
+import type { MarkerSelectionInfo, PinSelectionInfo } from "./pins";
 import {
   addAttachments,
   assignMissingNoteNumbers,
+  bulkDeleteNotes,
+  bulkLinkNotes,
+  bulkRetagNotes,
   claimImageAsset,
   cleanupOrphanedAssets,
   connectNotes,
@@ -58,12 +71,15 @@ import {
   disconnectNotes,
   getImageAssetBytes,
   getNote,
+  getSlotLabels,
   listAllNotes,
   listNotesForPage,
   migrateLooseAssetsIntoFrames,
   reconcileImageAssets,
+  relayoutAssetFrames,
   refreshRelaunchHints,
   removeAttachment,
+  setSlotLabels,
   snapshotCurrentUserAsAuthor,
   updateNote,
 } from "./storage";
@@ -108,15 +124,37 @@ export default function main(): void {
     // Then wrap any remaining loose image rectangles in `Goldmine nugget N`
     // frames so editors can navigate them.
     migrateLooseAssetsIntoFrames();
+    // Re-stack every asset at the canonical 40px gap so legacy files
+    // (created with tighter spacing) display correctly without manual
+    // fix-up. Idempotent on already-tidy pages.
+    relayoutAssetFrames();
     pushPageNotes();
     pushSelection();
     pushPinsVisibility();
     await safeRenderPins();
+    // If the plugin was launched by clicking a pin's relaunch button,
+    // selection already contains that pin. Swap it for the underlying
+    // element and tell the UI to focus the nugget. Markers are checked
+    // first for the same reason as the selectionchange handler.
+    if (!(await handleMarkerSelectionIfAny())) {
+      handlePinSelectionIfAny();
+    }
   });
 
   // ---------- selection / page change wiring ----------
 
-  figma.on("selectionchange", pushSelection);
+  figma.on("selectionchange", () => {
+    // Marker selection is checked first because a marker click never
+    // happens "by accident" — it always means "take me to the linked
+    // nugget on its page". Pins are checked next: selecting one swaps
+    // to the underlying element + focuses the row. Any other selection
+    // falls through to the standard push.
+    void (async () => {
+      if (await handleMarkerSelectionIfAny()) return;
+      if (handlePinSelectionIfAny()) return;
+      pushSelection();
+    })();
+  });
 
   figma.on("currentpagechange", async () => {
     pushPageNotes();
@@ -133,9 +171,14 @@ export default function main(): void {
       // markers) never move anything on the canvas, so they should never
       // trigger a pin re-render.
       if (isPluginDataOnlyChange(change)) return false;
-      // Skip any change inside our own pin frame.
-      const node = "id" in change ? figma.getNodeById((change as { id: string }).id) : null;
-      return !isPinNode(node);
+      // Note: we *don't* filter out changes inside our own pin / marker
+      // frames anymore. Pins and markers are now unlocked (so canvas
+      // single-clicks can select them), which means the user can also
+      // drag them by accident. Allowing pin-geometry changes through
+      // triggers a re-render, which snaps them back to the correct
+      // position. The renderInProgress flag (set above) is the loop
+      // guard for our own writes.
+      return true;
     });
     if (!externalChange) return;
 
@@ -194,9 +237,32 @@ export default function main(): void {
 
   on<DeleteNoteHandler>("DELETE_NOTE", async ({ id }) => {
     try {
+      // Cascade: any threaded replies are deleted before the parent so
+      // we don't leave orphaned children with a broken parentNoteId.
+      // listAllNotes is iterated once here; recursive cascade would
+      // matter for deeper threads but isn't necessary at v1's 1-level
+      // nesting.
+      const parent = getNote(id);
+      const parentNumber = parent?.noteNumber ?? null;
+      const replies = listAllNotes().filter((n) => n.parentNoteId === id);
+      for (const reply of replies) {
+        deleteNote(reply.id);
+      }
       deleteNote(id);
       pushPageNotes();
       await safeRenderPins();
+      // Cascade-aware confirmation toast — surfaces the reply count so
+      // the user sees exactly what was removed (especially important
+      // when a single Delete press wipes a multi-reply thread).
+      const subject =
+        parentNumber !== null ? `nugget ${parentNumber}` : "nugget";
+      const message =
+        replies.length === 0
+          ? `Deleted ${subject}`
+          : `Deleted ${subject} and ${replies.length} ${
+              replies.length === 1 ? "reply" : "replies"
+            }`;
+      figma.notify(message, { timeout: 2400 });
     } catch (err) {
       pushError(err);
     }
@@ -242,6 +308,47 @@ export default function main(): void {
     }
   });
 
+  on<BulkLinkNotesHandler>("BULK_LINK_NOTES", async ({ noteIds }) => {
+    try {
+      bulkLinkNotes(noteIds);
+      pushPageNotes();
+      await safeRenderPins();
+    } catch (err) {
+      pushError(err);
+    }
+  });
+
+  on<BulkRetagNotesHandler>("BULK_RETAG_NOTES", async ({ noteIds, tag }) => {
+    try {
+      bulkRetagNotes(noteIds, tag);
+      pushPageNotes();
+      await safeRenderPins();
+    } catch (err) {
+      pushError(err);
+    }
+  });
+
+  on<BulkDeleteNotesHandler>("BULK_DELETE_NOTES", async ({ noteIds }) => {
+    try {
+      bulkDeleteNotes(noteIds);
+      pushPageNotes();
+      await safeRenderPins();
+    } catch (err) {
+      pushError(err);
+    }
+  });
+
+  on<SwitchPageHandler>("SWITCH_PAGE", ({ pageId }) => {
+    const page = figma.getNodeById(pageId);
+    if (page && page.type === "PAGE") {
+      figma.currentPage = page;
+    }
+  });
+
+  on<HighlightPinHandler>("HIGHLIGHT_PIN", ({ noteId }) => {
+    setPinHover(noteId);
+  });
+
   on<SelectNodeHandler>("SELECT_NODE", ({ nodeId }) => {
     const node = figma.getNodeById(nodeId);
     // `"visible" in node` narrows to SceneNode (PageNode/DocumentNode don't
@@ -285,25 +392,32 @@ export default function main(): void {
         figma.currentPage = pageNode;
       }
     }
-    // Now select the first attached element that's on this page.
+    // Select every attached element that lives on the (now-)current page
+    // and zoom the viewport to the bounding box covering them. Notes can
+    // be attached to multiple elements — selecting all of them at once is
+    // the natural "jump to this nugget" behavior.
+    const targets: SceneNode[] = [];
     for (const nodeId of note.attachedNodeIds) {
       const node = figma.getNodeById(nodeId);
       if (!node || !("visible" in node)) continue;
-      // Walk up to verify the node is on the (now-)current page.
+      // Walk up to verify the node is on the current page (some attached
+      // ids may point to elements on other pages for cross-page nuggets).
       let parent: BaseNode | null = node;
       while (parent && parent.type !== "PAGE") parent = parent.parent;
       if (parent && parent.id === figma.currentPage.id) {
-        figma.currentPage.selection = [node];
-        figma.viewport.scrollAndZoomIntoView([node]);
-        break;
+        targets.push(node);
       }
     }
+    if (targets.length === 0) return;
+    figma.currentPage.selection = targets;
+    figma.viewport.scrollAndZoomIntoView(targets);
   });
 
   on<TogglePinsVisibilityHandler>("TOGGLE_PINS_VISIBILITY", async ({ visible }) => {
     setPinsVisible(visible);
     pushPinsVisibility();
     await safeRenderPins();
+    figma.notify(visible ? "Pins shown on canvas" : "Pins hidden", { timeout: 2000 });
   });
 
   on<ResizeUiHandler>("RESIZE_UI", ({ width, height }) => {
@@ -320,6 +434,10 @@ export default function main(): void {
       // optimistically, so a transient failure just means the preference
       // doesn't survive the next reload.
     }
+    figma.notify(
+      liteMode ? "Lite mode on — motion reduced" : "Lite mode off — effects restored",
+      { timeout: 2000 },
+    );
   });
 
   on<SetOnboardingDismissedHandler>("SET_ONBOARDING_DISMISSED", async ({ dismissed }) => {
@@ -328,6 +446,20 @@ export default function main(): void {
       await figma.clientStorage.setAsync(ONBOARDING_STORAGE_KEY, dismissed);
     } catch {
       // Same best-effort approach as lite mode.
+    }
+  });
+
+  on<SaveSlotLabelsHandler>("SAVE_SLOT_LABELS", ({ slotLabels }) => {
+    try {
+      setSlotLabels(slotLabels);
+      // Re-push context so the UI's slotLabels state reflects the
+      // normalized values (blanks reset to defaults, long inputs are
+      // truncated). pushPageNotes doesn't carry slot labels, so we
+      // explicitly bounce context here.
+      pushPluginContext();
+      figma.notify("Slot labels saved", { timeout: 1800 });
+    } catch (err) {
+      pushError(err);
     }
   });
 
@@ -375,7 +507,23 @@ function pushPageNotes(): void {
   for (const note of listAllNotes()) {
     allNotes[note.id] = note;
   }
-  emit<NotesLoadedHandler>("NOTES_LOADED", { notes, nodeNames, allNotes });
+  // Page directory — name lookup + canonical order — used by the
+  // cross-page link-mode candidate list and the "other page" chip hint.
+  const pageNames: Record<FigmaNodeId, string> = {};
+  const pageOrder: FigmaNodeId[] = [];
+  for (const page of figma.root.children) {
+    if (page.type !== "PAGE") continue;
+    pageNames[page.id] = page.name;
+    pageOrder.push(page.id);
+  }
+  emit<NotesLoadedHandler>("NOTES_LOADED", {
+    notes,
+    nodeNames,
+    allNotes,
+    pageNames,
+    pageOrder,
+    currentPageId: figma.currentPage.id,
+  });
 }
 
 function resolveAttachedNodeNames(
@@ -411,6 +559,7 @@ function pushPluginContext(): void {
     fileKey: figma.fileKey ?? null,
     liteMode: liteModeCache,
     onboardingDismissed: onboardingDismissedCache,
+    slotLabels: getSlotLabels(),
   });
 }
 
@@ -439,6 +588,123 @@ function pushPinsVisibility(): void {
 function pushError(err: unknown): void {
   const message = err instanceof Error ? err.message : String(err);
   emit<ErrorHandler>("ERROR", { message });
+}
+
+/** Walks the current page's selection looking for a Goldmine pin. If one
+ *  is found, swaps selection to the pin's attached element (pins are
+ *  decorative; the user's "real" intent is the underlying element), tells
+ *  the UI to focus the matching nugget, and returns true so the caller
+ *  knows it doesn't need to push selection (the swap triggers another
+ *  selectionchange that handles it). Returns false when no pin is in
+ *  the selection. */
+function handlePinSelectionIfAny(): boolean {
+  let pinHit: PinSelectionInfo | null = null;
+  for (const node of figma.currentPage.selection) {
+    const info = pinInfoFor(node);
+    if (info) {
+      pinHit = info;
+      break;
+    }
+  }
+  if (!pinHit) return false;
+  const attached = figma.getNodeById(pinHit.attachedNodeId);
+  // `"visible" in attached` narrows to SceneNode — exactly what selection
+  // expects, and excludes Page/Document automatically.
+  // Also verify the attached node actually lives on the current page;
+  // if it was moved to another page since the pin was drawn, assigning
+  // it to `currentPage.selection` would throw "selection of a page can
+  // only include nodes in that page". In that case we still emit the
+  // focus event so the panel scrolls to the row.
+  if (attached && "visible" in attached) {
+    let p: BaseNode | null = attached;
+    while (p && p.type !== "PAGE") p = p.parent;
+    if (p && p.id === figma.currentPage.id) {
+      figma.currentPage.selection = [attached];
+    }
+  }
+  emit<FocusNoteHandler>("FOCUS_NOTE", { noteId: pinHit.noteId });
+  return true;
+}
+
+/** Walks the current page's selection looking for a Goldmine cross-page
+ *  link marker. If one is found: switches Figma to the target nugget's
+ *  page (if not already there), waits one tick for the page swap to
+ *  settle, selects the target's first attached element, and emits
+ *  FOCUS_NOTE so the panel scrolls + flashes the target row. Returns
+ *  true so the selectionchange caller skips its normal push-selection
+ *  path (the page switch will re-fire selectionchange on the new page
+ *  and push from there). */
+async function handleMarkerSelectionIfAny(): Promise<boolean> {
+  let markerHit: MarkerSelectionInfo | null = null;
+  for (const node of figma.currentPage.selection) {
+    const info = markerInfoFor(node);
+    if (info) {
+      markerHit = info;
+      break;
+    }
+  }
+  if (!markerHit) return false;
+  const target = getNote(markerHit.targetNoteId);
+  if (!target) {
+    figma.notify("Linked nugget no longer exists.", { timeout: 1800 });
+    figma.currentPage.selection = [];
+    return true;
+  }
+
+  // Pick the target page. Prefer the note's cached pageIds[0]; fall
+  // back to walking up from the first resolvable attached node so a
+  // stale cache (element moved between pages since last write) doesn't
+  // strand us. If neither resolves to a real page, we still emit
+  // FOCUS_NOTE so the panel can react.
+  let targetPage: PageNode | null = null;
+  const cachedPageId = target.pageIds[0];
+  if (cachedPageId) {
+    const candidate = figma.getNodeById(cachedPageId);
+    if (candidate && candidate.type === "PAGE") {
+      targetPage = candidate;
+    }
+  }
+  if (!targetPage) {
+    for (const nodeId of target.attachedNodeIds) {
+      const node = figma.getNodeById(nodeId);
+      if (!node) continue;
+      let p: BaseNode | null = node;
+      while (p && p.type !== "PAGE") p = p.parent;
+      if (p && p.type === "PAGE") {
+        targetPage = p;
+        break;
+      }
+    }
+  }
+
+  if (targetPage) {
+    if (figma.currentPage.id !== targetPage.id) {
+      // setCurrentPageAsync is the supported way to switch pages in
+      // Figma's typed plugin API. The await keeps us from selecting
+      // before the page swap has resolved.
+      await figma.setCurrentPageAsync(targetPage);
+    }
+    // Gather every attachment that *actually* lives on the now-current
+    // page. Skipping cross-page strays avoids the "selection of a page
+    // can only include nodes in that page" runtime error, which fires
+    // whenever the cached pageIds drift from where the nodes live.
+    const onPageTargets: SceneNode[] = [];
+    for (const nodeId of target.attachedNodeIds) {
+      const node = figma.getNodeById(nodeId);
+      if (!node || !("visible" in node)) continue;
+      let p: BaseNode | null = node;
+      while (p && p.type !== "PAGE") p = p.parent;
+      if (p && p.id === figma.currentPage.id) {
+        onPageTargets.push(node as SceneNode);
+      }
+    }
+    if (onPageTargets.length > 0) {
+      figma.currentPage.selection = onPageTargets;
+      figma.viewport.scrollAndZoomIntoView(onPageTargets);
+    }
+  }
+  emit<FocusNoteHandler>("FOCUS_NOTE", { noteId: markerHit.targetNoteId });
+  return true;
 }
 
 async function safeRenderPins(): Promise<void> {
