@@ -11,7 +11,7 @@ import { LinkChip } from "./LinkChip";
 import { TagPicker } from "./TagPicker";
 import { normalizeUrl } from "./helpers";
 import type { DraftImage, ImageCache } from "./types";
-import type { FigmaNodeId, TagName, UrlContent } from "../types";
+import type { FigmaNodeId, SlotLabels, TagName, UrlContent } from "../types";
 
 export interface NoteComposerProps {
   text: string;
@@ -19,6 +19,9 @@ export interface NoteComposerProps {
   images: DraftImage[];
   imageCache: ImageCache;
   tag: TagName;
+  /** File-scoped semantic labels (Idea / Bug / Decision / ...) used in
+   *  the picker so the user reads a meaning instead of a color name. */
+  slotLabels: SlotLabels;
   onTagChange: (tag: TagName) => void;
   onTextChange: (text: string) => void;
   onLinksChange: (links: UrlContent[]) => void;
@@ -151,7 +154,11 @@ export function NoteComposer(props: NoteComposerProps): JSX.Element {
           />
         </div>
       )}
-      <TagPicker selected={props.tag} onChange={props.onTagChange} />
+      <TagPicker
+        selected={props.tag}
+        slotLabels={props.slotLabels}
+        onChange={props.onTagChange}
+      />
     </div>
   );
 }

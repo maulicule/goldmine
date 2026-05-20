@@ -12,6 +12,7 @@ import type {
   NoteId,
   PinAnchor,
   SelectionSummary,
+  SlotLabels,
   TagName,
 } from "./types";
 
@@ -118,6 +119,16 @@ export interface NotesLoadedHandler extends EventHandler {
      *  the current page is linked to a note on another page — we need the
      *  target's nugget number and page hint to render the link chip. */
     allNotes: Record<NoteId, GoldmineNote>;
+    /** Resolved display names for every page in the file. Used by
+     *  cross-page features (the off-page link-mode candidate list and
+     *  the "other page" hint on linked-nugget chips). */
+    pageNames: Record<FigmaNodeId, string>;
+    /** Page ids in the order they appear in the file. Lets the UI group
+     *  cross-page candidates by their host page in a stable order. */
+    pageOrder: FigmaNodeId[];
+    /** Id of the currently open page. Lets the UI mark the "(current)"
+     *  page group + skip the Switch button on its header. */
+    currentPageId: FigmaNodeId;
   }) => void;
 }
 
@@ -154,7 +165,69 @@ export interface PluginContextHandler extends EventHandler {
     fileKey: string | null;
     liteMode: boolean;
     onboardingDismissed: boolean;
+    /** File-scoped slot labels — the human-readable name shown for each
+     *  color tag in the picker, in pickers, in callouts, and anywhere
+     *  else a slot is named in the UI. Persisted under figma.root
+     *  sharedPluginData so every contributor to the file shares one
+     *  taxonomy. */
+    slotLabels: SlotLabels;
   }) => void;
+}
+
+/** UI -> main: persist a new slot-label mapping. Empty / whitespace-only
+ *  labels reset to the default for that tag. After the write, main re-emits
+ *  PLUGIN_CONTEXT so every open instance picks up the change. */
+export interface SaveSlotLabelsHandler extends EventHandler {
+  name: "SAVE_SLOT_LABELS";
+  handler: (payload: { slotLabels: SlotLabels }) => void;
+}
+
+/** UI -> main: pairwise-connect every nugget in the given list (fully
+ *  connected mesh). Used by the multi-select bulk-link flow. Existing
+ *  pairwise connections are preserved (the underlying connectNotes call
+ *  is idempotent). */
+export interface BulkLinkNotesHandler extends EventHandler {
+  name: "BULK_LINK_NOTES";
+  handler: (payload: { noteIds: NoteId[] }) => void;
+}
+
+/** UI -> main: apply the given tag to every nugget in the list. */
+export interface BulkRetagNotesHandler extends EventHandler {
+  name: "BULK_RETAG_NOTES";
+  handler: (payload: { noteIds: NoteId[]; tag: import("./types").TagName }) => void;
+}
+
+/** UI -> main: delete every nugget in the list (and clean up their
+ *  attachments / image assets, same as a single delete). */
+export interface BulkDeleteNotesHandler extends EventHandler {
+  name: "BULK_DELETE_NOTES";
+  handler: (payload: { noteIds: NoteId[] }) => void;
+}
+
+/** UI -> main: switch Figma's `currentPage` to the given page id. Used
+ *  by the All-pages view's "Switch" button. */
+export interface SwitchPageHandler extends EventHandler {
+  name: "SWITCH_PAGE";
+  handler: (payload: { pageId: FigmaNodeId }) => void;
+}
+
+/** Main -> UI: a pin on canvas was clicked (or the plugin was launched
+ *  via the pin's relaunch button). The UI scrolls to + highlights the
+ *  matching note row, with edge-case behavior for multi-select and link
+ *  modes (toggle in bulk selection, or complete the link). */
+export interface FocusNoteHandler extends EventHandler {
+  name: "FOCUS_NOTE";
+  handler: (payload: { noteId: NoteId }) => void;
+}
+
+/** UI -> main: temporarily halo every canvas pin tied to `noteId`.
+ *  Sent on row hover. `noteId: null` clears any existing halo. The
+ *  effect is applied via the pin frame's `effects` array, so it doesn't
+ *  trigger a re-render (documentchange filter already ignores
+ *  pin-internal changes). */
+export interface HighlightPinHandler extends EventHandler {
+  name: "HIGHLIGHT_PIN";
+  handler: (payload: { noteId: NoteId | null }) => void;
 }
 
 /** UI -> main: write the user's lite-mode preference to clientStorage.

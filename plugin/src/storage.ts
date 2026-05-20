@@ -12,6 +12,10 @@
 // The namespace `"goldmine"` is hard-coded so that any installation of this
 // plugin can read what another installation wrote.
 
+import {
+  DEFAULT_SLOT_LABELS,
+  SLOT_LABEL_MAX_LENGTH,
+} from "./types";
 import type {
   FigmaNodeId,
   GoldmineNote,
@@ -20,12 +24,14 @@ import type {
   NoteId,
   NoteIndex,
   PinAnchor,
+  SlotLabels,
   TagName,
 } from "./types";
 
 const NAMESPACE = "goldmine";
 const INDEX_KEY = "index";
 const NODE_NOTES_KEY = "noteIds";
+const SLOT_LABELS_KEY = "slotLabels";
 
 // Image-asset markers — used to find the dedicated Goldmine Assets page
 // and identify the rectangles inside it that carry image fills.
@@ -57,6 +63,60 @@ function readIndex(): NoteIndex {
 
 function writeIndex(index: NoteIndex): void {
   figma.root.setSharedPluginData(NAMESPACE, INDEX_KEY, JSON.stringify(index));
+}
+
+// ---------- slot labels ----------
+
+/** Normalize a single label: trim, cap to SLOT_LABEL_MAX_LENGTH, and
+ *  fall back to the default for this tag if the result is empty.
+ *  Centralized so both read and write apply identical rules. */
+function normalizeLabel(value: unknown, tag: TagName): string {
+  if (typeof value !== "string") return DEFAULT_SLOT_LABELS[tag];
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return DEFAULT_SLOT_LABELS[tag];
+  if (trimmed.length > SLOT_LABEL_MAX_LENGTH) {
+    return trimmed.slice(0, SLOT_LABEL_MAX_LENGTH);
+  }
+  return trimmed;
+}
+
+/** Read the file's slot-label mapping. Falls back to DEFAULT_SLOT_LABELS
+ *  for any tag whose label is missing, empty, or malformed — so the UI
+ *  always has a complete table to render. */
+export function getSlotLabels(): SlotLabels {
+  const raw = figma.root.getSharedPluginData(NAMESPACE, SLOT_LABELS_KEY);
+  if (!raw) return { ...DEFAULT_SLOT_LABELS };
+  try {
+    const parsed = JSON.parse(raw) as Partial<Record<TagName, unknown>>;
+    return {
+      butter: normalizeLabel(parsed.butter, "butter"),
+      peach: normalizeLabel(parsed.peach, "peach"),
+      sage: normalizeLabel(parsed.sage, "sage"),
+      sky: normalizeLabel(parsed.sky, "sky"),
+      lilac: normalizeLabel(parsed.lilac, "lilac"),
+    };
+  } catch {
+    return { ...DEFAULT_SLOT_LABELS };
+  }
+}
+
+/** Persist a new slot-label mapping. Every input field is normalized
+ *  through normalizeLabel so an empty/whitespace-only entry resets to
+ *  the default for that tag (rather than persisting a blank label
+ *  that would render as nothing in the picker). */
+export function setSlotLabels(input: Partial<SlotLabels>): void {
+  const next: SlotLabels = {
+    butter: normalizeLabel(input.butter, "butter"),
+    peach: normalizeLabel(input.peach, "peach"),
+    sage: normalizeLabel(input.sage, "sage"),
+    sky: normalizeLabel(input.sky, "sky"),
+    lilac: normalizeLabel(input.lilac, "lilac"),
+  };
+  figma.root.setSharedPluginData(
+    NAMESPACE,
+    SLOT_LABELS_KEY,
+    JSON.stringify(next),
+  );
 }
 
 // ---------- per-node note list (cache) ----------
@@ -597,6 +657,61 @@ export function connectNotes(a: NoteId, b: NoteId): void {
   }
 }
 
+/** Apply the given tag to every nugget in the list. Each note's
+ *  updatedAt is bumped. Idempotent — already-tagged notes are no-ops on
+ *  read but still touch updatedAt. */
+export function bulkRetagNotes(noteIds: NoteId[], tag: import("./types").TagName): void {
+  const seen = new Set<NoteId>();
+  for (const id of noteIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const existing = getNote(id);
+    if (!existing) continue;
+    if (existing.tag === tag) continue;
+    updateNote(id, { tag });
+  }
+}
+
+/** Delete every nugget in the list. Each delete fully cleans up the
+ *  note's image assets, attachment caches, and inbound connections —
+ *  same as a single deleteNote. */
+export function bulkDeleteNotes(noteIds: NoteId[]): void {
+  // Snapshot to avoid mutating during iteration; deleteNote can touch
+  // connectedNoteIds on other notes which doesn't affect this list, but
+  // de-duping protects against repeated ids.
+  const unique: NoteId[] = [];
+  const seen = new Set<NoteId>();
+  for (const id of noteIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      unique.push(id);
+    }
+  }
+  for (const id of unique) {
+    deleteNote(id);
+  }
+}
+
+/** Pairwise-connect every pair of nuggets in the given list (fully
+ *  connected mesh). Idempotent — already-linked pairs are no-ops. Used by
+ *  the multi-select bulk-link flow. */
+export function bulkLinkNotes(noteIds: NoteId[]): void {
+  // Dedupe to avoid wasted work when callers pass the same id twice.
+  const unique: NoteId[] = [];
+  const seen = new Set<NoteId>();
+  for (const id of noteIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      unique.push(id);
+    }
+  }
+  for (let i = 0; i < unique.length; i++) {
+    for (let j = i + 1; j < unique.length; j++) {
+      connectNotes(unique[i], unique[j]);
+    }
+  }
+}
+
 export function disconnectNotes(a: NoteId, b: NoteId): void {
   const noteA = getNote(a);
   const noteB = getNote(b);
@@ -695,7 +810,38 @@ export function assignMissingNoteNumbers(): void {
   }
 }
 
-/** Bottommost asset on the page + a 20px gap, or 0 if the page is empty.
+/** Re-stack all existing asset frames (and any stragglers loose
+ *  rectangles) on the assets page at the canonical 40px vertical gap.
+ *  Legacy files created before the 40px gap rule had tighter spacing
+ *  (or zero gap), so existing nuggets reopened in a newer build
+ *  display correctly without the user having to do anything.
+ *
+ *  Idempotent — running on an already-tidy page produces no movement.
+ *  Order is preserved: we sort by current Y, then re-flow top-to-bottom. */
+export function relayoutAssetFrames(): void {
+  const page = findAssetsPage();
+  if (!page) return;
+  // Collect every asset-marked child in the order they currently
+  // appear (top to bottom). We include loose rectangles defensively
+  // in case migrateLooseAssetsIntoFrames hasn't run yet this session.
+  const assets: SceneNode[] = [];
+  for (const child of page.children) {
+    const isAsset =
+      child.getSharedPluginData(NAMESPACE, ASSET_MARKER_KEY) === "true" ||
+      child.getSharedPluginData(NAMESPACE, ASSET_FRAME_MARKER_KEY) === "true";
+    if (!isAsset) continue;
+    assets.push(child);
+  }
+  assets.sort((a, b) => a.y - b.y);
+  let cursor = 0;
+  for (const asset of assets) {
+    if (asset.x !== 0) asset.x = 0;
+    if (asset.y !== cursor) asset.y = cursor;
+    cursor += asset.height + ASSET_FRAME_GAP;
+  }
+}
+
+/** Bottommost asset on the page + a 40px gap, or 0 if the page is empty.
  *  Used to append new asset frames in a tidy vertical stack. */
 function nextAssetYPosition(page: PageNode): number {
   let maxBottom = -Infinity;

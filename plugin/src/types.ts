@@ -133,3 +133,26 @@ export interface SelectionSummary {
   name: string;
   type: string;
 }
+
+/** Workspace-wide slot labels. Each color tag is the underlying enum,
+ *  but is presented in the UI under a human-meaningful slot name. The
+ *  five colors stay the same; only the labels change. File-scoped:
+ *  stored under sharedPluginData on figma.root so every contributor to
+ *  the file sees the same mapping. */
+export type SlotLabels = Record<TagName, string>;
+
+/** Default mapping for new files / files that have never been customized.
+ *  Chosen for intuitive recognition: yellow lightbulb → Idea; warm
+ *  orange → Bug; green check → Decision; curious blue → Question;
+ *  formal purple → Spec. */
+export const DEFAULT_SLOT_LABELS: SlotLabels = {
+  butter: "Idea",
+  peach: "Bug",
+  sage: "Decision",
+  sky: "Question",
+  lilac: "Spec",
+};
+
+/** Maximum displayed/editable length per slot label. Anything longer
+ *  truncates in the picker and is rejected by the settings form. */
+export const SLOT_LABEL_MAX_LENGTH = 24;
