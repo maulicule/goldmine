@@ -69,17 +69,22 @@ export function NuggetChip(props: NuggetChipProps): JSX.Element {
 
   const chipStyle = compact
     ? {
-        padding: "7px 12px",
+        // Fixed height + reduced padding so the chip lines up flush
+        // with the +Add and Done buttons next to it (both 30px tall).
+        // The × button inside no longer stretches the chip past 30px.
+        height: "30px",
+        padding: "0 12px",
         gap: "8px",
         fontSize: "var(--gm-text-sm, 12.5px)",
-        minHeight: "30px",
+        lineHeight: 1,
+        boxSizing: "border-box" as const,
       }
     : undefined;
 
   const removeStyle = compact
     ? {
-        minWidth: "20px",
-        minHeight: "20px",
+        minWidth: "18px",
+        height: "18px",
         padding: "0 4px",
         marginLeft: "2px",
         fontSize: "14px",

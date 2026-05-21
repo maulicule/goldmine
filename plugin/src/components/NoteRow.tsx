@@ -6,9 +6,8 @@
 // color, and the avatar color — all in CSS via attribute selectors.
 
 import { Fragment, h, JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import {
-  BrokenLinkIcon,
   CheckIcon,
   ConnectIcon,
   CopyIcon,
@@ -145,16 +144,14 @@ export interface NoteRowProps {
 export function NoteRow(props: NoteRowProps): JSX.Element {
   const { note, editing, managing, active, tag } = props;
 
-  // Local de-link mode: when on, every chip in the Connected Nuggets
-  // group reveals its × so the user can remove multiple connections
-  // without fear of mis-clicks. Stays on until the user toggles it
-  // off, or until no connections remain (auto-exit below).
-  const [delinkMode, setDelinkMode] = useState(false);
-  useEffect(() => {
-    if (delinkMode && note.connectedNoteIds.length === 0) {
-      setDelinkMode(false);
-    }
-  }, [delinkMode, note.connectedNoteIds.length]);
+  // Local "edit connections" mode: when on, every chip in the
+  // Connected Nuggets group reveals its × for removal, AND an inline
+  // "+ Add" affordance appears that drops the user into link mode to
+  // wire up another nugget. Stays on until the user toggles it off.
+  // (Does NOT auto-exit when connections drop to zero — the user may
+  // have entered edit mode specifically to add new connections, and
+  // bouncing them out would feel jarring.)
+  const [editConnectionsMode, setEditConnectionsMode] = useState(false);
 
   const candidatesToAdd = props.selection.filter((s) => !note.attachedNodeIds.includes(s.id));
   const noteLinks = linksOf(note);
@@ -756,42 +753,101 @@ export function NoteRow(props: NoteRowProps): JSX.Element {
                     onCurrentPage={props.currentPageNoteIds.has(connectedId)}
                     onJump={() => props.onJumpToNote(connectedId)}
                     onRemove={() => props.onUnlinkNote(connectedId)}
-                    showRemove={delinkMode}
+                    showRemove={editConnectionsMode}
                     compact
                   />
                 ))}
+                {/* When edit mode is on, expose an inline + Add chip that
+                    drops into the standard link-mode picker. Keeps the
+                    "manage all connections in one place" mental model:
+                    × to remove existing, + to add new. */}
+                {editConnectionsMode && (
+                  <button
+                    type="button"
+                    class="gm-add-connection"
+                    onClick={props.onStartLinking}
+                    aria-label="Add a connection to another nugget"
+                    title="Add a connection…"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      padding: "0 12px",
+                      height: "30px",
+                      lineHeight: 1,
+                      boxSizing: "border-box",
+                      border: "1px dashed var(--gm-line)",
+                      borderRadius: "var(--gm-radius-pill, 999px)",
+                      background: "var(--gm-surface)",
+                      color: "var(--gm-ink-soft)",
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      fontSize: "var(--gm-text-sm, 12.5px)",
+                      fontWeight: 500,
+                    }}
+                  >
+                    <span aria-hidden="true" style={{ fontSize: "14px", lineHeight: 1 }}>
+                      +
+                    </span>
+                    Add
+                  </button>
+                )}
                 <button
                   type="button"
-                  class={`gm-delink-toggle${delinkMode ? " gm-delink-on" : ""}`}
-                  aria-pressed={delinkMode}
+                  class={`gm-edit-connections-toggle${
+                    editConnectionsMode ? " gm-edit-on" : ""
+                  }`}
+                  aria-pressed={editConnectionsMode}
                   aria-label={
-                    delinkMode
-                      ? "Done de-linking nuggets"
-                      : "De-link connected nuggets"
+                    editConnectionsMode
+                      ? "Done editing connections"
+                      : "Edit connections"
                   }
-                  title={delinkMode ? "Done" : "De-link…"}
-                  onClick={() => setDelinkMode((m) => !m)}
-                  style={{
-                    width: "30px",
-                    height: "30px",
-                    padding: 0,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    border: "1px solid var(--gm-line)",
-                    borderRadius: "var(--gm-radius-pill, 999px)",
-                    background: delinkMode
-                      ? "var(--gm-danger-soft, #FBE4E0)"
-                      : "var(--gm-surface-soft)",
-                    color: delinkMode
-                      ? "var(--gm-danger, #C8584A)"
-                      : "var(--gm-ink-soft)",
-                    cursor: "pointer",
-                    transition:
-                      "background 150ms ease, color 150ms ease, border-color 150ms ease",
-                  }}
+                  title={editConnectionsMode ? "Done" : "Edit connections…"}
+                  onClick={() => setEditConnectionsMode((m) => !m)}
+                  style={
+                    editConnectionsMode
+                      ? {
+                          // Confirmation pill while in edit mode —
+                          // height-locked to 30px so it aligns flush
+                          // with the chips + Add button next to it.
+                          height: "30px",
+                          padding: "0 14px",
+                          lineHeight: 1,
+                          boxSizing: "border-box",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          border: "1px solid var(--gm-lilac-edge, #9D85C7)",
+                          borderRadius: "var(--gm-radius-pill, 999px)",
+                          background: "var(--gm-lilac, #D9CCF0)",
+                          color: "var(--gm-lilac-ink, #361F5C)",
+                          cursor: "pointer",
+                          fontFamily: "inherit",
+                          fontSize: "var(--gm-text-sm, 12.5px)",
+                          fontWeight: 600,
+                          transition:
+                            "background 150ms ease, color 150ms ease, border-color 150ms ease",
+                        }
+                      : {
+                          width: "30px",
+                          height: "30px",
+                          padding: 0,
+                          boxSizing: "border-box",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          border: "1px solid var(--gm-line)",
+                          borderRadius: "var(--gm-radius-pill, 999px)",
+                          background: "var(--gm-surface-soft)",
+                          color: "var(--gm-ink-soft)",
+                          cursor: "pointer",
+                          transition:
+                            "background 150ms ease, color 150ms ease, border-color 150ms ease",
+                        }
+                  }
                 >
-                  <BrokenLinkIcon />
+                  {editConnectionsMode ? "Done" : <PencilIcon />}
                 </button>
               </div>
             </div>
