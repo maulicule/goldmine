@@ -410,6 +410,17 @@ export async function renderPins(page: PageNode = figma.currentPage): Promise<vo
     if (!node) return;
     if (node.type === "PAGE" || node.type === "DOCUMENT") return;
     if (!("absoluteBoundingBox" in node)) return;
+    // listNotesForPage includes a note if *any* of its attachments is
+    // on this page, but the cached attachedNodeIds list still carries
+    // the cross-page ones. figma.getNodeById is file-scoped, so those
+    // cross-page nodes resolve fine here — but drawing a pin for them
+    // at their absoluteBoundingBox produces a ghost pin floating in
+    // empty canvas (where the other page's element would be if it
+    // were overlaid). Skip anything whose parent chain doesn't end on
+    // the page we're rendering.
+    let parent: BaseNode | null = node;
+    while (parent && parent.type !== "PAGE") parent = parent.parent;
+    if (!parent || parent.id !== page.id) return;
     const box = getBox(node as SceneNode);
     if (!box) return;
 
