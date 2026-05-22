@@ -1596,14 +1596,31 @@ function Plugin(): JSX.Element {
               </p>
             </div>
           ) : (
-            offPageCandidates.map((n) => (
-              <CrossPageCandidate
-                key={n.id}
-                note={n}
-                pageName={pageNames[n.pageIds[0]] ?? "Unknown page"}
-                onLink={() => handleConfirmLink(n)}
-              />
-            ))
+            offPageCandidates.map((n) => {
+              const sourceNote =
+                linkingFromNoteId !== null
+                  ? allNotes[linkingFromNoteId] ?? null
+                  : null;
+              const alreadyLinked =
+                sourceNote !== null &&
+                sourceNote.connectedNoteIds.includes(n.id);
+              return (
+                <CrossPageCandidate
+                  key={n.id}
+                  note={n}
+                  pageName={pageNames[n.pageIds[0]] ?? "Unknown page"}
+                  alreadyLinked={alreadyLinked}
+                  sourceNoteNumber={sourceNote?.noteNumber ?? null}
+                  onLink={() => handleConfirmLink(n)}
+                  onUnlink={() => {
+                    if (sourceNote) {
+                      handleUnlinkNote(sourceNote, n.id);
+                    }
+                    handleCancelLinking();
+                  }}
+                />
+              );
+            })
           )}
         </Fragment>
       )}

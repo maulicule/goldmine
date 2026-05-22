@@ -909,18 +909,81 @@ export function NoteRow(props: NoteRowProps): JSX.Element {
               </button>
             </div>
           ) : linkMode === "candidate" ? (
-            <div class="gm-actions">
-              <button
-                type="button"
-                class="gm-filled-btn gm-filled-sky"
-                onClick={props.onConfirmLink}
+            // If the source nugget is already connected to this one,
+            // "Link here" would be a no-op. Surface the existing
+            // connection instead and offer a destructive Unlink so the
+            // user can manage the relationship from either side.
+            note.connectedNoteIds.includes(
+              props.linkingFromNoteId as NoteId,
+            ) ? (
+              <div
+                class="gm-actions"
+                style={{
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                }}
               >
-                Link here
-              </button>
-              <button type="button" class="gm-action-btn" onClick={props.onCancelLinking}>
-                Cancel
-              </button>
-            </div>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "4px 10px",
+                    borderRadius: "var(--gm-radius-pill, 999px)",
+                    background: "var(--gm-lilac, #D9CCF0)",
+                    color: "var(--gm-lilac-ink, #361F5C)",
+                    fontSize: "12px",
+                    fontWeight: 500,
+                  }}
+                  title={`Already linked to nugget ${
+                    props.allNotes[props.linkingFromNoteId as NoteId]
+                      ?.noteNumber ?? "?"
+                  }`}
+                >
+                  <span aria-hidden="true">✓</span>
+                  Already linked to nugget{" "}
+                  {props.allNotes[props.linkingFromNoteId as NoteId]
+                    ?.noteNumber ?? "?"}
+                </span>
+                <button
+                  type="button"
+                  class="gm-filled-btn gm-filled-danger"
+                  onClick={() => {
+                    props.onUnlinkNote(props.linkingFromNoteId as NoteId);
+                    props.onCancelLinking();
+                  }}
+                  title="Remove this connection"
+                >
+                  <TrashIcon />
+                  Unlink
+                </button>
+                <button
+                  type="button"
+                  class="gm-action-btn"
+                  onClick={props.onCancelLinking}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div class="gm-actions">
+                <button
+                  type="button"
+                  class="gm-filled-btn gm-filled-sky"
+                  onClick={props.onConfirmLink}
+                >
+                  Link here
+                </button>
+                <button
+                  type="button"
+                  class="gm-action-btn"
+                  onClick={props.onCancelLinking}
+                >
+                  Cancel
+                </button>
+              </div>
+            )
           ) : (
             <div class="gm-actions">
               <button type="button" class="gm-action-btn" onClick={props.onStartEdit}>
