@@ -53,7 +53,7 @@ export function SettingsPanel(props: SettingsPanelProps): JSX.Element {
       class="gm-settings-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Plugin settings"
+      aria-label="Slot labels"
       style={{
         position: "absolute",
         inset: 0,
@@ -76,12 +76,12 @@ export function SettingsPanel(props: SettingsPanelProps): JSX.Element {
         }}
       >
         <strong style={{ fontSize: "14px", color: "var(--gm-ink)", flex: 1 }}>
-          Settings
+          Slot labels
         </strong>
         <button
           type="button"
           class="gm-action-btn"
-          aria-label="Close settings"
+          aria-label="Close slot labels"
           title="Close"
           onClick={props.onClose}
           style={{ padding: "6px 10px" }}
@@ -99,26 +99,21 @@ export function SettingsPanel(props: SettingsPanelProps): JSX.Element {
         }}
       >
         <section class="gm-settings-section">
-          <div
-            class="gm-settings-section-head"
-            style={{ marginBottom: "8px" }}
+          {/* The panel header already names this section, so we skip a
+              redundant "Slot labels" sub-heading and just lead with the
+              descriptive blurb. */}
+          <p
+            style={{
+              margin: "0 0 12px 0",
+              fontSize: "12px",
+              color: "var(--gm-muted)",
+              lineHeight: 1.5,
+            }}
           >
-            <strong style={{ fontSize: "13px", color: "var(--gm-ink)" }}>
-              Slot labels
-            </strong>
-            <p
-              style={{
-                margin: "4px 0 0 0",
-                fontSize: "12px",
-                color: "var(--gm-muted)",
-                lineHeight: 1.5,
-              }}
-            >
-              Give each color a semantic name your team will use to tag
-              nuggets. Labels are file-scoped &mdash; every contributor to
-              this file sees them. Blank fields reset to the system default.
-            </p>
-          </div>
+            Give each color a semantic name your team will use to tag
+            nuggets. Labels are file-scoped &mdash; every contributor to
+            this file sees them. Blank fields reset to the system default.
+          </p>
 
           <div
             class="gm-settings-slot-list"

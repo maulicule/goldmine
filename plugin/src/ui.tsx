@@ -23,7 +23,6 @@ import { CrossPageCandidate } from "./components/CrossPageCandidate";
 import { EmptyState } from "./components/EmptyState";
 import { EyeIcon } from "./components/EyeIcon";
 import { FilterToolbar, type TagFilter } from "./components/FilterToolbar";
-import { GearIcon } from "./components/GearIcon";
 import { PageGroupHeader } from "./components/PageGroupHeader";
 import { SelectIcon } from "./components/SelectIcon";
 import { SettingsPanel } from "./components/SettingsPanel";
@@ -1160,13 +1159,6 @@ function Plugin(): JSX.Element {
           >
             <EyeIcon visible={pinsVisible} />
           </IconToggleButton>
-          <IconToggleButton
-            label="Settings"
-            pressed={showSettings}
-            onClick={handleOpenSettings}
-          >
-            <GearIcon active={showSettings} />
-          </IconToggleButton>
         </div>
       </header>
 
@@ -1176,6 +1168,7 @@ function Plugin(): JSX.Element {
         tagFilter={tagFilter}
         onTagFilterChange={setTagFilter}
         slotLabels={slotLabels}
+        onEditSlotLabels={handleOpenSettings}
         totalCount={notes.length}
         matchCount={filteredNotes.length}
         active={filterActive}
