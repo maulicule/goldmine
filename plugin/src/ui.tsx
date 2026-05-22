@@ -28,7 +28,7 @@ import { PageGroupHeader } from "./components/PageGroupHeader";
 import { SelectIcon } from "./components/SelectIcon";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { SparkleIcon } from "./components/SparkleIcon";
-import { TAG_LIST, tagDisplayName } from "./components/helpers";
+import { TAG_LIST } from "./components/helpers";
 import { ImageEditor } from "./components/ImageEditor";
 import { ImageLightbox } from "./components/ImageLightbox";
 import { NoteComposer } from "./components/NoteComposer";
@@ -1175,6 +1175,7 @@ function Plugin(): JSX.Element {
         onQueryChange={setSearchQuery}
         tagFilter={tagFilter}
         onTagFilterChange={setTagFilter}
+        slotLabels={slotLabels}
         totalCount={notes.length}
         matchCount={filteredNotes.length}
         active={filterActive}
@@ -1695,8 +1696,10 @@ function Plugin(): JSX.Element {
                     type="button"
                     class={`gm-tag-btn gm-tag-btn-${tag}`}
                     onClick={() => handleBulkRetag(tag)}
-                    aria-label={`Apply ${tagDisplayName(tag)} to ${multiSelected.size} nuggets`}
-                    title={`Apply ${tagDisplayName(tag)}`}
+                    aria-label={`Apply ${slotLabels[tag]} to ${multiSelected.size} ${
+                      multiSelected.size === 1 ? "nugget" : "nuggets"
+                    }`}
+                    title={`Apply ${slotLabels[tag]}`}
                   ></button>
                 ))}
               </div>

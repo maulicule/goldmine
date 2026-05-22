@@ -19,21 +19,6 @@ export function tagForNote(note: GoldmineNote): TagName {
   return note.tag ?? "butter";
 }
 
-export function tagDisplayName(tag: TagName): string {
-  switch (tag) {
-    case "butter":
-      return "Butter";
-    case "peach":
-      return "Peach";
-    case "sage":
-      return "Sage";
-    case "sky":
-      return "Sky";
-    case "lilac":
-      return "Lilac";
-  }
-}
-
 export function textOf(note: GoldmineNote): string {
   const block = note.content.find((c) => c.type === "text");
   return block && block.type === "text" ? block.text : "";

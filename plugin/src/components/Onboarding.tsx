@@ -158,9 +158,9 @@ function OnboardStep3(): JSX.Element {
           </span>
         ))}
       </div>
-      <p class="gm-onboard-title">Color-code as you go.</p>
+      <p class="gm-onboard-title">Tag with your team's vocabulary.</p>
       <p class="gm-onboard-body">
-        Tag nuggets by color — spec, question, decision. Teammates scan a busy file in seconds.
+        Defaults are Idea, Bug, Decision, Question, Spec. Admins can rename slots from Settings.
       </p>
     </Fragment>
   );

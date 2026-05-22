@@ -5,8 +5,8 @@
 // in the parent — this component only owns the controls + count.
 
 import { h, JSX } from "preact";
-import { TAG_LIST, tagDisplayName } from "./helpers";
-import type { TagName } from "../types";
+import { TAG_LIST } from "./helpers";
+import type { SlotLabels, TagName } from "../types";
 
 export type TagFilter = TagName | "all";
 
@@ -22,6 +22,11 @@ interface FilterToolbarProps {
   /** True when any filter is active. Drives clear-button visibility +
    *  the status line. */
   active: boolean;
+  /** File-scoped slot labels — used for title + aria on the color
+   *  filter pills so a sighted user hovering a pill, and an assistive
+   *  tech user, both hear "Decision" rather than "Sage". The pills
+   *  stay color-only visually; only the accessible names change. */
+  slotLabels: SlotLabels;
 }
 
 export function FilterToolbar(props: FilterToolbarProps): JSX.Element {
@@ -106,8 +111,8 @@ export function FilterToolbar(props: FilterToolbarProps): JSX.Element {
             }`}
             role="radio"
             aria-checked={props.tagFilter === tag}
-            aria-label={tagDisplayName(tag)}
-            title={tagDisplayName(tag)}
+            aria-label={props.slotLabels[tag]}
+            title={props.slotLabels[tag]}
             onClick={() => props.onTagFilterChange(tag)}
           ></button>
         ))}
